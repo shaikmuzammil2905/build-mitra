@@ -2278,10 +2278,57 @@ export const AdminDashboardPage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Partner Directory & KYC Approvals + Commission Matrix */}
+              {/* Bottom Row matching image copy 33.png: Quick Actions + Partner Program & Commission + Recent Activities */}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-                <div className="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
-                  <h3 className="text-sm font-bold text-slate-800 mb-3">Partner Program & Commission</h3>
+                {/* Quick Actions */}
+                <div className="lg:col-span-3 bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex flex-col justify-between">
+                  <h3 className="text-sm font-bold text-slate-800 flex items-center gap-1.5 mb-3">
+                    <Sparkles className="w-4 h-4 text-teal-600" />
+                    <span>Quick Actions</span>
+                  </h3>
+                  <div className="grid grid-cols-2 gap-2.5 flex-1">
+                    <button
+                      onClick={() => {
+                        navigator.clipboard?.writeText('https://build-mitra.vercel.app/partner/register?ref=BM-PAR-10458');
+                        showToast('Partner referral link copied to clipboard!');
+                      }}
+                      className="p-3 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-100 flex flex-col items-center justify-center gap-1.5 text-center transition-colors"
+                    >
+                      <Share2 className="w-5 h-5 text-sky-600" />
+                      <span className="text-[11px] font-bold text-slate-700 leading-tight">Get Referral Link</span>
+                    </button>
+                    <button
+                      onClick={() => showToast('Partner invitation link ready to share via WhatsApp & Email!')}
+                      className="p-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-100 flex flex-col items-center justify-center gap-1.5 text-center transition-colors"
+                    >
+                      <Users className="w-5 h-5 text-emerald-600" />
+                      <span className="text-[11px] font-bold text-slate-700 leading-tight">Invite Partners</span>
+                    </button>
+                    <button
+                      onClick={() => showToast('Downloading BuildMitra Partner Marketing Kit (PDF + Banners)...')}
+                      className="p-3 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-100 flex flex-col items-center justify-center gap-1.5 text-center transition-colors"
+                    >
+                      <Download className="w-5 h-5 text-purple-600" />
+                      <span className="text-[11px] font-bold text-slate-700 leading-tight">Download Marketing Kit</span>
+                    </button>
+                    <button
+                      onClick={() => showToast('Campaign creatives & WhatsApp templates opened!')}
+                      className="p-3 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-100 flex flex-col items-center justify-center gap-1.5 text-center transition-colors"
+                    >
+                      <Megaphone className="w-5 h-5 text-amber-600" />
+                      <span className="text-[11px] font-bold text-slate-700 leading-tight">Share Campaigns</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Partner Program & Commission */}
+                <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+                  <div className="flex items-center justify-between mb-3">
+                    <h3 className="text-sm font-bold text-slate-800">Partner Program & Commission</h3>
+                    <button onClick={() => setPricingModalOpen(true)} className="text-xs font-bold text-teal-700 hover:underline">
+                      View All Plans →
+                    </button>
+                  </div>
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs">
                       <thead className="bg-slate-50 text-slate-500 border-y border-slate-200">
@@ -2311,35 +2358,66 @@ export const AdminDashboardPage: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Live Partner KYC Approvals */}
-                <div className="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+                {/* Recent Activities */}
+                <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
                   <div className="flex items-center justify-between mb-3">
-                    <h3 className="text-sm font-bold text-slate-800">Partner Directory & KYC Approvals</h3>
-                    <span className="text-[11px] font-bold text-amber-600 bg-amber-50 px-2.5 py-0.5 rounded-full">
-                      {partners.filter(p => p.status === 'Pending Approval').length} Pending
-                    </span>
+                    <h3 className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                      <Bell className="w-4 h-4 text-teal-600" />
+                      <span>Recent Activities</span>
+                    </h3>
+                    <button onClick={() => navigateTo('payments')} className="text-xs font-bold text-teal-700 hover:underline">
+                      View All →
+                    </button>
                   </div>
                   <div className="space-y-2.5 text-xs">
-                    {partners.map(p => (
-                      <div key={p.id} className="p-3 rounded-xl border border-slate-200 bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                        <div>
-                          <div className="font-bold text-slate-900">{p.businessName}</div>
-                          <div className="text-[11px] text-slate-500">{p.name} • {p.category} • {p.phone}</div>
+                    {[
+                      { badge: '✓', badgeCls: 'bg-emerald-100 text-emerald-700', text: 'Commission of ₹4,500 confirmed for Materials Order #BM23891', time: 'Today, 11:24 AM' },
+                      { badge: 'U', badgeCls: 'bg-sky-100 text-sky-700', text: 'New referral: Rajesh Kumar (Services Booking)', time: 'Today, 10:05 AM' },
+                      { badge: '₹', badgeCls: 'bg-purple-100 text-purple-700', text: '₹12,000 commission paid to your wallet', time: 'Yesterday, 06:30 PM' },
+                      { badge: 'L', badgeCls: 'bg-amber-100 text-amber-700', text: 'New lead received for Home Loan (₹50L)', time: 'Yesterday, 03:12 PM' }
+                    ].map((act, idx) => (
+                      <div key={idx} className="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex items-start justify-between gap-2.5">
+                        <div className="flex items-start gap-2.5 min-w-0">
+                          <span className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-black shrink-0 ${act.badgeCls}`}>
+                            {act.badge}
+                          </span>
+                          <span className="font-semibold text-slate-700 leading-snug">{act.text}</span>
                         </div>
-                        <div className="flex items-center gap-2 shrink-0">
-                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                            p.status === 'Approved' ? 'bg-emerald-100 text-emerald-700' : p.status === 'Rejected' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-700'
-                          }`}>{p.status}</span>
-                          {p.status === 'Pending Approval' && (
-                            <>
-                              <button onClick={() => handlePartnerAction(p.id, 'Approved')} className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold text-[10px]">Approve</button>
-                              <button onClick={() => handlePartnerAction(p.id, 'Rejected')} className="px-2.5 py-1 rounded-lg bg-rose-600 text-white font-bold text-[10px]">Reject</button>
-                            </>
-                          )}
-                        </div>
+                        <span className="text-[10px] text-slate-400 whitespace-nowrap shrink-0">{act.time}</span>
                       </div>
                     ))}
                   </div>
+                </div>
+              </div>
+
+              {/* Live Partner Directory & KYC Approvals */}
+              <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+                <div className="flex items-center justify-between mb-3">
+                  <h3 className="text-sm font-bold text-slate-800">Partner Directory & KYC Approvals</h3>
+                  <span className="text-[11px] font-bold text-amber-600 bg-amber-50 px-2.5 py-0.5 rounded-full">
+                    {partners.filter(p => p.status === 'Pending Approval').length} Pending
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                  {partners.map(p => (
+                    <div key={p.id} className="p-3 rounded-xl border border-slate-200 bg-slate-50 flex flex-col justify-between gap-2">
+                      <div>
+                        <div className="font-bold text-slate-900">{p.businessName}</div>
+                        <div className="text-[11px] text-slate-500 mt-0.5">{p.name} • {p.category} • {p.phone}</div>
+                      </div>
+                      <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/70">
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          p.status === 'Approved' ? 'bg-emerald-100 text-emerald-700' : p.status === 'Rejected' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-700'
+                        }`}>{p.status}</span>
+                        {p.status === 'Pending Approval' && (
+                          <div className="flex items-center gap-1.5">
+                            <button onClick={() => handlePartnerAction(p.id, 'Approved')} className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold text-[10px]">Approve</button>
+                            <button onClick={() => handlePartnerAction(p.id, 'Rejected')} className="px-2.5 py-1 rounded-lg bg-rose-600 text-white font-bold text-[10px]">Reject</button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
             </div>
