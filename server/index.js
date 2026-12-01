@@ -130,6 +130,29 @@ app.get('/api/admin/users', (req, res) => {
   res.json(db.data.users);
 });
 
+app.post('/api/admin/users', (req, res) => {
+  const { name, phone, email, role, plan, status } = req.body;
+  if (!name || !phone) return res.status(400).json({ error: 'Name and phone are required' });
+  const newUser = {
+    id: `USR-${Date.now().toString().slice(-4)}`,
+    name,
+    phone,
+    email: email || `${name.toLowerCase().replace(/\s+/g, '.')}@buildmitra.com`,
+    role: role || 'User',
+    status: status || 'Active',
+    registeredAt: new Date().toISOString(),
+    lastLogin: new Date().toISOString(),
+    plan: plan || 'Free Member',
+    subscriptionStatus: plan && plan !== 'Free Member' && plan !== '—' ? 'Subscribed' : 'Non-Subscribed',
+    calculatorUsage: 0,
+    pdfPurchases: 0
+  };
+  db.data.users.unshift(newUser);
+  db.logAudit('USER_ADDED', 'ADMIN', `New user added: ${name}`);
+  db.save();
+  res.status(201).json({ success: true, user: newUser });
+});
+
 app.put('/api/admin/users/:id/status', (req, res) => {
   const { id } = req.params;
   const { status } = req.body;
@@ -561,7 +584,89 @@ app.get('/api/admin/payments', (req, res) => {
 });
 
 app.get('/api/subscriptions/plans', (req, res) => {
-  res.json(db.data.subscriptionPlans);
+  res.json(db.data.subscriptionPlans || []);
+});
+
+app.post('/api/admin/subscriptions/plans', (req, res) => {
+  const { name, amount, validity, status } = req.body;
+  if (!name || amount === undefined) return res.status(400).json({ error: 'Plan name and amount required' });
+  if (!db.data.subscriptionPlans) db.data.subscriptionPlans = [];
+  const newPlan = {
+    id: `PLAN-${Date.now().toString().slice(-4)}`,
+    name,
+    amount: Number(amount),
+    validity: validity || '1 Month',
+    subscribers: 0,
+    status: status || 'Active'
+  };
+  db.data.subscriptionPlans.push(newPlan);
+  db.logAudit('PLAN_CREATED', 'ADMIN', `Created new plan: ${name} (₹${amount})`);
+  db.save();
+  res.status(201).json({ success: true, plan: newPlan });
+});
+
+app.put('/api/admin/subscriptions/plans/:id', (req, res) => {
+  const { id } = req.params;
+  const plan = (db.data.subscriptionPlans || []).find(p => p.id === id || p.name === id);
+  if (!plan) return res.status(404).json({ error: 'Plan not found' });
+  if (req.body.name !== undefined) plan.name = req.body.name;
+  if (req.body.amount !== undefined) plan.amount = Number(req.body.amount);
+  if (req.body.validity !== undefined) plan.validity = req.body.validity;
+  if (req.body.status !== undefined) plan.status = req.body.status;
+  db.logAudit('PLAN_UPDATED', 'ADMIN', `Plan updated: ${plan.name} (Price: ₹${plan.amount})`);
+  db.save();
+  res.json({ success: true, plan });
+});
+
+app.put('/api/admin/settings/pricing', (req, res) => {
+  const { pdfPrice, pdfFree, modelGenPrice, modelGenFree, modelDownloadPrice, modelDownloadFree, commissionRate } = req.body;
+  const s = db.data.systemSettings;
+  if (pdfPrice !== undefined) {
+    db.logAudit('PRICE_UPDATE', 'ADMIN', `Quotation PDF price updated: ₹${s.pdfDefaultPrice || 299} → ₹${pdfPrice}`);
+    s.pdfDefaultPrice = Number(pdfPrice);
+  }
+  if (pdfFree !== undefined) s.pdfFree = Boolean(pdfFree);
+  if (modelGenPrice !== undefined) {
+    db.logAudit('PRICE_UPDATE', 'ADMIN', `3D Generation price updated to ₹${modelGenPrice}`);
+    s.modelGenPrice = Number(modelGenPrice);
+  }
+  if (modelGenFree !== undefined) s.modelGenFree = Boolean(modelGenFree);
+  if (modelDownloadPrice !== undefined) {
+    db.logAudit('PRICE_UPDATE', 'ADMIN', `3D Download price updated to ₹${modelDownloadPrice}`);
+    s.modelDownloadPrice = Number(modelDownloadPrice);
+  }
+  if (modelDownloadFree !== undefined) s.modelDownloadFree = Boolean(modelDownloadFree);
+  if (commissionRate !== undefined) {
+    db.logAudit('COMMISSION_CHANGE', 'ADMIN', `Commission changed: ${s.commissionRate || 10}% → ${commissionRate}%`);
+    s.commissionRate = Number(commissionRate);
+  }
+  db.save();
+  res.json({ success: true, settings: s });
+});
+
+app.post('/api/admin/3d-models', (req, res) => {
+  const { name, projectType, style, floors, plotSize, area, orientation, user } = req.body;
+  if (!db.data.ai3DModels) db.data.ai3DModels = [];
+  const newModel = {
+    id: `BM3D-${Date.now().toString().slice(-5)}`,
+    name: name || `${floors || 'G+1'} ${style || 'Modern'} ${projectType || 'Villa'}`,
+    projectType: projectType || 'Residential',
+    style: style || 'Modern',
+    floors: floors || 'G+1',
+    plotSize: plotSize || '30 × 40 ft',
+    area: area || '2,400 sq.ft',
+    orientation: orientation || 'East',
+    user: user || 'Admin Studio',
+    amount: db.data.systemSettings?.modelGenPrice || 1499,
+    paymentId: `PAY_${Date.now().toString().slice(-6)}`,
+    date: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+    status: 'Completed',
+    previewImage: projectType === 'Commercial' ? '/assets/admin_3d_office.jpg' : '/assets/admin_hero_villa.jpg'
+  };
+  db.data.ai3DModels.unshift(newModel);
+  db.logAudit('3D_MODEL_GENERATED', 'ADMIN', `Generated 3D model: ${newModel.name} (${newModel.id})`);
+  db.save();
+  res.status(201).json({ success: true, model: newModel });
 });
 
 app.get('/api/properties', (req, res) => {

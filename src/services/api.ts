@@ -273,6 +273,27 @@ export const api = {
 
   // Payments, Subscriptions, Properties & Audit Logs
   getPayments: () => apiFetch<PaymentRecord[]>('/api/admin/payments'),
+  createUser: (data: any) => apiFetch<{ success: boolean; user: any }>('/api/admin/users', {
+    method: 'POST',
+    body: JSON.stringify(data)
+  }),
+  getSubscriptionPlans: () => apiFetch<any[]>('/api/subscriptions/plans'),
+  createSubscriptionPlan: (data: any) => apiFetch<{ success: boolean; plan: any }>('/api/admin/subscriptions/plans', {
+    method: 'POST',
+    body: JSON.stringify(data)
+  }),
+  updateSubscriptionPlan: (id: string, data: any) => apiFetch<{ success: boolean; plan: any }>(`/api/admin/subscriptions/plans/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(data)
+  }),
+  updatePricingSettings: (data: any) => apiFetch<{ success: boolean; settings: any }>('/api/admin/settings/pricing', {
+    method: 'PUT',
+    body: JSON.stringify(data)
+  }),
+  create3DModel: (data: any) => apiFetch<{ success: boolean; model: any }>('/api/admin/3d-models', {
+    method: 'POST',
+    body: JSON.stringify(data)
+  }),
   getProperties: () => apiFetch<any[]>('/api/properties'),
   getProducts: () => apiFetch<any[]>('/api/products'),
   getServices: () => apiFetch<any[]>('/api/services'),
