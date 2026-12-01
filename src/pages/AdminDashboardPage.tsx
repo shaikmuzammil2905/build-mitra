@@ -2149,25 +2149,29 @@ export const AdminDashboardPage: React.FC = () => {
             <div className="max-w-[1400px] mx-auto space-y-4">
               {/* Top Banner + Partner Status */}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-                <div className="lg:col-span-9 rounded-2xl overflow-hidden bg-gradient-to-r from-[#093649] via-[#0B4358] to-[#0E5668] text-white relative shadow-sm min-h-[175px] flex items-center">
-                  <div className="p-5 sm:p-6 z-10 w-full sm:w-2/3 space-y-2.5">
-                    <h2 className="text-xl sm:text-2xl font-black">
+                <div className="lg:col-span-9 rounded-2xl overflow-hidden bg-[#093649] text-white relative shadow-sm min-h-[195px] flex items-center">
+                  <img
+                    src="/assets/admin_partner_banner.jpg"
+                    alt="BuildMitra Partners"
+                    className="absolute inset-0 w-full h-full object-cover object-right sm:object-center"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-r from-[#093649]/95 via-[#093649]/80 to-[#093649]/20 pointer-events-none" />
+                  <div className="p-5 sm:p-6 relative z-10 w-full sm:w-2/3 space-y-2.5">
+                    <h2 className="text-xl sm:text-2xl font-black drop-shadow-xs">
                       Become a <span className="text-amber-400 italic">BuildMitra Partner</span>
                     </h2>
-                    <p className="text-xs text-teal-100">Earn more by referring materials, services, labour, real estate leads, loans & more.</p>
+                    <p className="text-xs text-teal-50 drop-shadow-xs">Earn more by referring materials, services, labour, real estate leads, loans & more.</p>
                     <div className="flex flex-wrap gap-3 text-[11px] font-semibold text-teal-50 pt-1">
                       <span>• Refer Customers</span>
                       <span>• Earn Commissions</span>
                       <span>• Track Real-time Earnings</span>
                       <span>• Grow Your Business</span>
                     </div>
-                    <button onClick={() => showToast('Partner referral portal link copied!')} className="mt-1 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-amber-400 hover:bg-amber-500 text-slate-900 text-xs font-black">
+                    <button onClick={() => showToast('Partner referral portal link copied!')} className="mt-1 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-amber-400 hover:bg-amber-500 text-slate-900 text-xs font-black shadow-md">
                       <span>Start Referring Today</span>
                       <ArrowRight className="w-3.5 h-3.5" />
                     </button>
                   </div>
-                  <img src="/assets/admin_partner_banner.jpg" alt="BuildMitra Partners" className="hidden sm:block absolute right-0 top-0 h-full w-2/5 object-cover" />
-                  <div className="hidden sm:block absolute inset-0 bg-gradient-to-r from-[#093649] via-[#093649]/80 to-transparent pointer-events-none" />
                 </div>
 
                 <div className="lg:col-span-3 bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex flex-col justify-between text-xs">
