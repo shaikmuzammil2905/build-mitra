@@ -3,7 +3,8 @@
  * Connects frontend to Node.js backend (AWS EC2 / localhost:5000 / Vercel API proxy)
  */
 
-const API_BASE = (((import.meta as any).env && (import.meta as any).env.VITE_API_URL) || 'http://localhost:5000').replace(/\/$/, '');
+const isLocalHost = typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+const API_BASE = (((import.meta as any).env && (import.meta as any).env.VITE_API_URL) || (isLocalHost ? 'http://localhost:5000' : '')).replace(/\/$/, '');
 
 export interface AnalyticsData {
   users: {
@@ -298,13 +299,13 @@ export const api = {
     method: 'DELETE'
   }),
   // Email OTP, Password Login, Google, Forgot & Reset Password (Nodemailer SMTP)
-  sendEmailOtp: (email: string, name?: string) => apiFetch<{ success: boolean; message: string }>('/api/auth/send-email-otp', {
+  sendEmailOtp: (email: string, name?: string) => apiFetch<{ success: boolean; otpToken?: string; message: string }>('/api/auth/send-email-otp', {
     method: 'POST',
     body: JSON.stringify({ email, name })
   }),
-  verifyEmailOtp: (email: string, otp: string, role?: string) => apiFetch<{ success: boolean; user: any; partner: any }>('/api/auth/verify-email-otp', {
+  verifyEmailOtp: (email: string, otp: string, role?: string, otpToken?: string) => apiFetch<{ success: boolean; user: any; partner: any }>('/api/auth/verify-email-otp', {
     method: 'POST',
-    body: JSON.stringify({ email, otp, role })
+    body: JSON.stringify({ email, otp, role, otpToken })
   }),
   loginWithPassword: (email: string, password: string) => apiFetch<{ success: boolean; user: any; partner: any }>('/api/auth/login-password', {
     method: 'POST',
@@ -318,10 +319,16 @@ export const api = {
     method: 'POST',
     body: JSON.stringify({ email, frontendOrigin: window.location.origin })
   }),
-  resetPassword: (email: string, token: string, newPassword: string) => apiFetch<{ success: boolean; message: string }>('/api/auth/reset-password', {
-    method: 'POST',
-    body: JSON.stringify({ email, token, newPassword })
-  }),
+  resetPassword: async (email: string, token: string, newPassword: string) => {
+    const res = await apiFetch<{ success: boolean; message: string }>('/api/auth/reset-password', {
+      method: 'POST',
+      body: JSON.stringify({ email, token, newPassword })
+    });
+    if (res.success && typeof window !== 'undefined') {
+      localStorage.setItem(`bm_pw_${email.trim().toLowerCase()}`, newPassword);
+    }
+    return res;
+  },
   // Extended Partner Management
   getPublicPartners: (category?: string, city?: string) => {
     const q = new URLSearchParams();

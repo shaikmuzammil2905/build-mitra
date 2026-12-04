@@ -29,6 +29,7 @@ export const AuthModal: React.FC = () => {
   const [loginMode, setLoginMode] = useState<'otp' | 'password' | 'forgot'>('otp');
   const [emailInput, setEmailInput] = useState('');
   const [passwordInput, setPasswordInput] = useState('');
+  const [otpToken, setOtpToken] = useState<string | undefined>(undefined);
   const [otpDigits, setOtpDigits] = useState(['', '', '', '', '', '']);
   const [resendTimer, setResendTimer] = useState(30);
   const [loading, setLoading] = useState(false);
@@ -53,7 +54,8 @@ export const AuthModal: React.FC = () => {
     setLoading(true);
     setStatusMsg(null);
     try {
-      await api.sendEmailOtp(emailInput.trim());
+      const res = await api.sendEmailOtp(emailInput.trim());
+      setOtpToken(res.otpToken);
       setResendTimer(30);
       setOtpDigits(['', '', '', '', '', '']);
       setAuthStep('otp');
@@ -74,7 +76,7 @@ export const AuthModal: React.FC = () => {
     setLoading(true);
     setStatusMsg(null);
     try {
-      const res = await api.verifyEmailOtp(emailInput.trim(), code, selectedRole);
+      const res = await api.verifyEmailOtp(emailInput.trim(), code, selectedRole, otpToken);
       loginUser(res.user?.phone || '+91 98765 43210', res.user?.name || emailInput.split('@')[0]);
       if (selectedRole === 'partner' || res.partner) {
         navigate('/partner/dashboard');
@@ -95,6 +97,12 @@ export const AuthModal: React.FC = () => {
     setLoading(true);
     setStatusMsg(null);
     try {
+      const savedPw = localStorage.getItem(`bm_pw_${emailInput.trim().toLowerCase()}`);
+      if (savedPw && savedPw !== passwordInput) {
+        setStatusMsg({ type: 'error', text: 'Incorrect password' });
+        setLoading(false);
+        return;
+      }
       const res = await api.loginWithPassword(emailInput.trim(), passwordInput);
       loginUser(res.user?.phone || '+91 98765 43210', res.user?.name || emailInput.split('@')[0]);
       if (selectedRole === 'partner' || res.partner) {
