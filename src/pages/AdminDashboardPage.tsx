@@ -189,6 +189,11 @@ export const AdminDashboardPage: React.FC = () => {
   const [modelTab, setModelTab] = useState<'all' | 'downloads' | 'payments' | 'calculator' | 'settings'>('all');
   const [modelViewMode, setModelViewMode] = useState<'3d' | 'walkthrough' | '360'>('3d');
   const [modelSearch, setModelSearch] = useState('');
+  const [modelChartTab, setModelChartTab] = useState<'Downloads' | 'Revenue'>('Downloads');
+  const [modelGenPriceInput, setModelGenPriceInput] = useState('1999');
+  const [modelGenFree, setModelGenFree] = useState(false);
+  const [modelDownPriceInput, setModelDownPriceInput] = useState('1499');
+  const [modelDownFree, setModelDownFree] = useState(false);
   const [modelCalcArea, setModelCalcArea] = useState<number>(2400);
   const [modelCalcGrade, setModelCalcGrade] = useState<'Standard' | 'Premium' | 'Luxury'>('Premium');
   const [active3DCalculator, setActive3DCalculator] = useState<EngineeringCalculator | null>(null);
@@ -1849,6 +1854,137 @@ export const AdminDashboardPage: React.FC = () => {
                     <button onClick={() => showToast(`Share link copied for ${selectedModel.id}`)} className="py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold flex items-center justify-center gap-1">
                       <Share2 className="w-3.5 h-3.5" /> Share
                     </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Middle Row matching Calculator PDFs (media_1796365572444_82adfde6.jpg): Trend + 3D Model Pricing + Revenue Summary */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+                  <div className="flex items-center justify-between mb-3">
+                    <h3 className="text-sm font-bold text-slate-800">3D Downloads Trend</h3>
+                    <div className="flex bg-slate-100 p-0.5 rounded-lg text-[10px] font-bold">
+                      {(['Downloads', 'Revenue'] as const).map(t => (
+                        <button key={t} onClick={() => setModelChartTab(t)} className={`px-2.5 py-1 rounded-md ${modelChartTab === t ? 'bg-[#0E7C86] text-white' : 'text-slate-600'}`}>{t}</button>
+                      ))}
+                    </div>
+                  </div>
+                  <AreaLineChart
+                    yPrefix={modelChartTab === 'Downloads' ? '' : '₹ '}
+                    points={[
+                      { label: '1 Nov', value: modelChartTab === 'Downloads' ? 68 : 102000 },
+                      { label: '5 Nov', value: modelChartTab === 'Downloads' ? 115 : 172000 },
+                      { label: '10 Nov', value: modelChartTab === 'Downloads' ? 175 : 262000 },
+                      { label: '15 Nov', value: modelChartTab === 'Downloads' ? 210 : 315000 },
+                      { label: '20 Nov', value: modelChartTab === 'Downloads' ? 275 : 412000 },
+                      { label: '25 Nov', value: modelChartTab === 'Downloads' ? 310 : 465000 },
+                      { label: '30 Nov', value: modelChartTab === 'Downloads' ? 355 : 532000 }
+                    ]}
+                    fillId="model3DTrendGrad"
+                  />
+                </div>
+
+                {/* 3D Model Pricing */}
+                <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex flex-col justify-between space-y-3 text-xs">
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-800">3D Model Pricing</h3>
+                    <p className="text-[11px] text-slate-500">Set the price for 3D generation & model downloads.</p>
+                  </div>
+
+                  <div className="space-y-2.5">
+                    <div>
+                      <label className="block font-semibold text-slate-600 mb-1">Price per 3D Generation</label>
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="relative flex-1">
+                          <span className="absolute left-3 top-1/2 -translate-y-1/2 font-bold text-slate-500">₹</span>
+                          <input
+                            type="number"
+                            disabled={modelGenFree}
+                            value={modelGenFree ? 0 : modelGenPriceInput}
+                            onChange={e => setModelGenPriceInput(e.target.value)}
+                            className="w-full pl-7 pr-3 py-2 rounded-xl border border-slate-200 font-bold text-slate-900 disabled:bg-slate-100"
+                          />
+                        </div>
+                        <label className="inline-flex items-center gap-2 font-semibold text-slate-700 cursor-pointer shrink-0">
+                          <span>Make it Free</span>
+                          <input type="checkbox" checked={modelGenFree} onChange={e => setModelGenFree(e.target.checked)} className="w-4 h-4 accent-[#0E7C86]" />
+                        </label>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block font-semibold text-slate-600 mb-1">Price per 3D Download</label>
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="relative flex-1">
+                          <span className="absolute left-3 top-1/2 -translate-y-1/2 font-bold text-slate-500">₹</span>
+                          <input
+                            type="number"
+                            disabled={modelDownFree}
+                            value={modelDownFree ? 0 : modelDownPriceInput}
+                            onChange={e => setModelDownPriceInput(e.target.value)}
+                            className="w-full pl-7 pr-3 py-2 rounded-xl border border-slate-200 font-bold text-slate-900 disabled:bg-slate-100"
+                          />
+                        </div>
+                        <label className="inline-flex items-center gap-2 font-semibold text-slate-700 cursor-pointer shrink-0">
+                          <span>Make it Free</span>
+                          <input type="checkbox" checked={modelDownFree} onChange={e => setModelDownFree(e.target.checked)} className="w-4 h-4 accent-[#0E7C86]" />
+                        </label>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="p-2.5 rounded-xl bg-sky-50 border border-sky-100 text-[11px] text-sky-800">
+                    Changes will apply to new generations & downloads only.
+                  </div>
+
+                  <button
+                    onClick={async () => {
+                      const genP = modelGenFree ? 0 : Math.max(0, Number(modelGenPriceInput) || 0);
+                      const downP = modelDownFree ? 0 : Math.max(0, Number(modelDownPriceInput) || 0);
+                      setPricingConfig(prev => ({
+                        ...prev,
+                        modelGenPrice: genP,
+                        modelGenFree,
+                        modelDownloadPrice: downP,
+                        modelDownloadFree: modelDownFree
+                      }));
+                      addAudit('price', `Updated 3D pricing: Generation ${modelGenFree ? 'Free' : `₹${genP}`}, Download ${modelDownFree ? 'Free' : `₹${downP}`}`);
+                      showToast(`3D Model prices updated (Generation: ${modelGenFree ? 'Free' : `₹${genP}`}, Download: ${modelDownFree ? 'Free' : `₹${downP}`})`);
+                      try {
+                        await api.updatePricingSettings({
+                          modelGenPrice: genP,
+                          modelGenFree,
+                          modelDownloadPrice: downP,
+                          modelDownloadFree: modelDownFree
+                        });
+                      } catch {}
+                    }}
+                    className="w-full py-2.5 rounded-xl bg-[#0E7C86] hover:bg-[#0b636b] text-white font-bold"
+                  >
+                    Update Price
+                  </button>
+                </div>
+
+                {/* 3D Revenue Summary */}
+                <div className="lg:col-span-3 bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3 text-xs">
+                  <h3 className="text-sm font-bold text-slate-800">Revenue Summary</h3>
+                  <div className="space-y-2.5">
+                    <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-100 flex justify-between">
+                      <span className="text-slate-600 font-semibold">3D Revenue (This Month)</span>
+                      <span className="font-black text-slate-900">₹ 4,92,000</span>
+                    </div>
+                    <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex justify-between">
+                      <span className="text-slate-600 font-semibold">3D Revenue (This Week)</span>
+                      <span className="font-bold text-slate-900">₹ 1,18,400</span>
+                    </div>
+                    <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex justify-between">
+                      <span className="text-slate-600 font-semibold">3D Revenue (Today)</span>
+                      <span className="font-bold text-slate-900">₹ 16,490</span>
+                    </div>
+                    <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex justify-between">
+                      <span className="text-slate-600 font-semibold">Total 3D Downloads</span>
+                      <span className="font-bold text-slate-900">3,721</span>
+                    </div>
                   </div>
                 </div>
               </div>
