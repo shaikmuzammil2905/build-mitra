@@ -441,10 +441,159 @@ const INITIAL_DATABASE = {
     }
   ],
   subscriptionPlans: [
-    { id: 'plan-free', name: 'Free Member', price: 0, duration: 'Lifetime', features: ['Public Directory Browsing', 'Basic Calculator Usage', 'Enquiry Submission'], active: true },
-    { id: 'plan-basic', name: 'Basic Partner', price: 799, duration: '1 Month', features: ['Verified Badge', 'Up to 10 Client Leads/month', 'Standard Support'], active: true },
-    { id: 'plan-pro', name: 'Professional Partner', price: 1499, duration: '1 Month', features: ['Priority Search Ranking', 'Unlimited Client Leads', 'Direct Call Connect', 'S3 Portfolio Showcase'], active: true },
-    { id: 'plan-premium', name: 'Premium Enterprise', price: 3999, duration: '3 Months', features: ['Top Homepage Feature', 'Reverse Auction Supplier Access', 'Dedicated Account Manager', 'Verified GST Badge'], active: true }
+    {
+      id: 'plan-basic',
+      name: 'Basic',
+      price: 799,
+      amount: 799,
+      duration: '1 Month',
+      validity: '1 Month',
+      leadLimit: '15 Leads / month',
+      description: 'Essential business listing on BuildMitra with basic profile.',
+      featureFlags: {
+        businessListing: true,
+        portfolioGallery: false,
+        prioritySearch: false,
+        featuredBadge: false,
+        analytics: false,
+        unlimitedLeads: false
+      },
+      features: ['Business listing on platform', 'Limited leads per month', 'Basic profile (name, services, contact)'],
+      active: true,
+      status: 'Active',
+      displayOrder: 1
+    },
+    {
+      id: 'plan-standard',
+      name: 'Standard',
+      price: 1999,
+      amount: 1999,
+      duration: '3 Months',
+      validity: '3 Months',
+      leadLimit: '50 Leads / month',
+      description: 'Grow faster with portfolio showcase and priority search ranking.',
+      featureFlags: {
+        businessListing: true,
+        portfolioGallery: true,
+        prioritySearch: true,
+        featuredBadge: false,
+        analytics: false,
+        unlimitedLeads: false
+      },
+      features: ['Business listing', 'More leads per month', 'Portfolio gallery', 'Priority in search results'],
+      active: true,
+      status: 'Active',
+      displayOrder: 2
+    },
+    {
+      id: 'plan-premium',
+      name: 'Premium',
+      price: 5999,
+      amount: 5999,
+      duration: '12 Months',
+      validity: '12 Months',
+      leadLimit: 'Unlimited',
+      description: 'Maximum visibility with unlimited leads, featured badge & analytics.',
+      featureFlags: {
+        businessListing: true,
+        portfolioGallery: true,
+        prioritySearch: true,
+        featuredBadge: true,
+        analytics: true,
+        unlimitedLeads: true
+      },
+      features: ['Unlimited leads', 'Featured badge', 'Top placement in search', 'Analytics (views, leads, conversion)'],
+      active: true,
+      status: 'Active',
+      displayOrder: 3
+    }
+  ],
+  authOtps: [],
+  passwordResets: [],
+  partnerLeads: [
+    {
+      id: 'LEAD-901',
+      partnerId: 'PTR-1002',
+      customerName: 'Vikram Reddy',
+      customerMobile: '+91 98480 22331',
+      category: 'Civil Contractors',
+      location: 'Miyapur, Hyderabad',
+      requirement: 'House Construction (G+1) - 1800 Sq.ft',
+      budget: 'As per discussion',
+      date: 'Today, 10:24 AM',
+      status: 'New',
+      notes: 'Needs soil test and turnkey quotation.'
+    },
+    {
+      id: 'LEAD-902',
+      partnerId: 'PTR-1002',
+      customerName: 'Sneha Varma',
+      customerMobile: '+91 99123 44556',
+      category: 'Interior Designers',
+      location: 'Kukatpally, Hyderabad',
+      requirement: 'Home Interior Work (Living + Kitchen)',
+      budget: '₹5L – ₹8L',
+      date: 'Today, 09:40 AM',
+      status: 'New',
+      notes: 'Modular kitchen & false ceiling.'
+    },
+    {
+      id: 'LEAD-903',
+      partnerId: 'PTR-1004',
+      customerName: 'Arjun Menon',
+      customerMobile: '+91 98850 77889',
+      category: 'Electricians',
+      location: 'Jubilee Hills, Hyderabad',
+      requirement: '3-Phase Panel & Smart Automation Wiring',
+      budget: '₹1.2L',
+      date: 'Yesterday, 04:15 PM',
+      status: 'Contacted',
+      notes: 'Site visit scheduled for tomorrow 11 AM.'
+    }
+  ],
+  partnerReviews: [
+    {
+      id: 'REV-101',
+      partnerId: 'PTR-1002',
+      customerName: 'Kiran Rao',
+      rating: 5,
+      comment: 'Excellent structural quality and timely milestone delivery!',
+      reply: 'Thank you Kiran! Happy to build with you.',
+      date: '28 Nov 2026'
+    },
+    {
+      id: 'REV-102',
+      partnerId: 'PTR-1002',
+      customerName: 'Meera Nair',
+      rating: 4.8,
+      comment: 'Very transparent BOQ and clean site supervision.',
+      reply: '',
+      date: '22 Nov 2026'
+    }
+  ],
+  partnerNotifications: [
+    {
+      id: 'PNOTIF-1',
+      partnerId: 'PTR-1002',
+      title: 'New Lead Assigned',
+      message: 'Vikram Reddy requested a House Construction (G+1) quote in Miyapur.',
+      type: 'lead',
+      read: false,
+      timestamp: 'Today, 10:24 AM'
+    },
+    {
+      id: 'PNOTIF-2',
+      partnerId: 'PTR-1001',
+      title: 'KYC Under Review',
+      message: 'Your KYC documents are pending admin verification.',
+      type: 'kyc',
+      read: false,
+      timestamp: 'Yesterday, 02:15 PM'
+    }
+  ],
+  discountCoupons: [
+    { id: 'CPN-1', code: 'MITRA20', discountPercent: 20, active: true },
+    { id: 'CPN-2', code: 'PARTNER10', discountPercent: 10, active: true }
   ],
   courses: [
     {
@@ -630,7 +779,13 @@ class Database {
     try {
       if (fs.existsSync(DB_FILE)) {
         const raw = fs.readFileSync(DB_FILE, 'utf8');
-        return JSON.parse(raw);
+        const parsed = JSON.parse(raw);
+        for (const key of Object.keys(INITIAL_DATABASE)) {
+          if (parsed[key] === undefined) {
+            parsed[key] = INITIAL_DATABASE[key];
+          }
+        }
+        return parsed;
       }
     } catch (err) {
       console.error('Error loading DB file, fallback to initial schema:', err);

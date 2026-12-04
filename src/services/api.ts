@@ -64,15 +64,23 @@ export interface PartnerRecord {
   name: string;
   businessName: string;
   phone: string;
+  whatsapp?: string;
   email: string;
   category: string;
+  subcategory?: string;
+  city?: string;
+  state?: string;
+  pincode?: string;
+  password?: string;
   experienceYears: number;
   serviceLocations: string[];
   status: 'Pending Approval' | 'Approved' | 'Rejected' | 'Suspended';
+  kycStatus?: string;
   rejectionReason?: string;
   documents: { name: string; url: string; verified: boolean }[];
   subscriptionPlan: string;
   subscriptionStatus: string;
+  subscriptionExpiry?: string;
   registeredAt: string;
 }
 
@@ -285,6 +293,75 @@ export const api = {
   updateSubscriptionPlan: (id: string, data: any) => apiFetch<{ success: boolean; plan: any }>(`/api/admin/subscriptions/plans/${id}`, {
     method: 'PUT',
     body: JSON.stringify(data)
+  }),
+  deleteSubscriptionPlan: (id: string) => apiFetch<{ success: boolean }>(`/api/admin/subscriptions/plans/${id}`, {
+    method: 'DELETE'
+  }),
+  // Email OTP, Password Login, Google, Forgot & Reset Password (Nodemailer SMTP)
+  sendEmailOtp: (email: string, name?: string) => apiFetch<{ success: boolean; message: string }>('/api/auth/send-email-otp', {
+    method: 'POST',
+    body: JSON.stringify({ email, name })
+  }),
+  verifyEmailOtp: (email: string, otp: string, role?: string) => apiFetch<{ success: boolean; user: any; partner: any }>('/api/auth/verify-email-otp', {
+    method: 'POST',
+    body: JSON.stringify({ email, otp, role })
+  }),
+  loginWithPassword: (email: string, password: string) => apiFetch<{ success: boolean; user: any; partner: any }>('/api/auth/login-password', {
+    method: 'POST',
+    body: JSON.stringify({ email, password })
+  }),
+  loginWithGoogle: (email: string, name?: string, role?: string) => apiFetch<{ success: boolean; user: any; partner: any }>('/api/auth/google', {
+    method: 'POST',
+    body: JSON.stringify({ email, name, role })
+  }),
+  forgotPassword: (email: string) => apiFetch<{ success: boolean; message: string }>('/api/auth/forgot-password', {
+    method: 'POST',
+    body: JSON.stringify({ email, frontendOrigin: window.location.origin })
+  }),
+  resetPassword: (email: string, token: string, newPassword: string) => apiFetch<{ success: boolean; message: string }>('/api/auth/reset-password', {
+    method: 'POST',
+    body: JSON.stringify({ email, token, newPassword })
+  }),
+  // Extended Partner Management
+  getPublicPartners: (category?: string, city?: string) => {
+    const q = new URLSearchParams();
+    if (category) q.set('category', category);
+    if (city) q.set('city', city);
+    return apiFetch<any[]>(`/api/partners/public?${q.toString()}`);
+  },
+  getPartnerDetails: (id: string) => apiFetch<{ partner: any; leads: any[]; reviews: any[]; payments: any[] }>(`/api/partners/${id}`),
+  updatePartner: (id: string, data: any) => apiFetch<{ success: boolean; partner: any }>(`/api/partners/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(data)
+  }),
+  extendPartnerSubscription: (id: string, data: { days?: number; months?: number; reason?: string }) => apiFetch<{ success: boolean; partner: any }>(`/api/admin/partners/${id}/extend`, {
+    method: 'POST',
+    body: JSON.stringify(data)
+  }),
+  deletePartner: (id: string) => apiFetch<{ success: boolean }>(`/api/admin/partners/${id}`, {
+    method: 'DELETE'
+  }),
+  createPartnerSubOrder: (id: string, planId: string, couponCode?: string) => apiFetch<any>(`/api/partners/${id}/subscribe/order`, {
+    method: 'POST',
+    body: JSON.stringify({ planId, couponCode })
+  }),
+  verifyPartnerSubPayment: (id: string, data: any) => apiFetch<{ success: boolean; partner: any }>(`/api/partners/${id}/subscribe/verify`, {
+    method: 'POST',
+    body: JSON.stringify(data)
+  }),
+  getLeads: (partnerId?: string) => apiFetch<any[]>(partnerId ? `/api/leads?partnerId=${partnerId}` : '/api/leads'),
+  createLead: (data: any) => apiFetch<{ success: boolean; lead: any }>('/api/leads', {
+    method: 'POST',
+    body: JSON.stringify(data)
+  }),
+  updateLeadStatus: (id: string, status: string, notes?: string) => apiFetch<{ success: boolean; lead: any }>(`/api/leads/${id}/status`, {
+    method: 'PUT',
+    body: JSON.stringify({ status, notes })
+  }),
+  getReviews: (partnerId?: string) => apiFetch<any[]>(partnerId ? `/api/reviews?partnerId=${partnerId}` : '/api/reviews'),
+  replyReview: (id: string, reply: string) => apiFetch<{ success: boolean; review: any }>(`/api/reviews/${id}/reply`, {
+    method: 'POST',
+    body: JSON.stringify({ reply })
   }),
   updatePricingSettings: (data: any) => apiFetch<{ success: boolean; settings: any }>('/api/admin/settings/pricing', {
     method: 'PUT',

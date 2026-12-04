@@ -21,6 +21,7 @@ import { ConstructionCalculatorAppPage } from './pages/ConstructionCalculatorApp
 import { PartnerRegistrationPage } from './pages/PartnerRegistrationPage';
 import { PartnerDashboardPage } from './pages/PartnerDashboardPage';
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
+import { ResetPasswordPage } from './pages/ResetPasswordPage';
 import { ContactPage } from './pages/ContactPage';
 import { ReverseAuctionPage } from './pages/ReverseAuctionPage';
 import { HomeLoansPage } from './pages/HomeLoansPage';
@@ -106,6 +107,9 @@ export const AppContent: React.FC = () => {
 
           {/* Admin Panel (Phase 14 & Phase 4: KYC Approvals, Bookings Override, SMTP Gateway) */}
           <Route path="/admin" element={<AdminDashboardPage />} />
+
+          {/* Email Reset Password Link Route */}
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
 
           {/* Support / Contact */}
           <Route path="/contact" element={<ContactPage />} />

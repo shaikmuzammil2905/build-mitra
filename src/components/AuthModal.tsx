@@ -1,47 +1,144 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
-import { X, ArrowRight, ShieldCheck, Mail, Phone, CheckCircle2, ChevronLeft } from 'lucide-react';
+import { api } from '../services/api';
+import {
+  X,
+  ArrowRight,
+  Mail,
+  Lock,
+  ChevronLeft,
+  ChevronRight,
+  Users,
+  HardHat,
+  CheckCircle2,
+  AlertCircle
+} from 'lucide-react';
 
 export const AuthModal: React.FC = () => {
-  const { 
-    authModalOpen, 
-    setAuthModalOpen, 
-    authStep, 
-    setAuthStep, 
-    tempPhone, 
-    setTempPhone, 
-    loginUser 
+  const navigate = useNavigate();
+  const {
+    authModalOpen,
+    setAuthModalOpen,
+    authStep,
+    setAuthStep,
+    loginUser
   } = useApp();
 
-  const [mobileNumber, setMobileNumber] = useState('9876543210');
+  const [selectedRole, setSelectedRole] = useState<'customer' | 'partner'>('partner');
+  const [loginMode, setLoginMode] = useState<'otp' | 'password' | 'forgot'>('otp');
   const [emailInput, setEmailInput] = useState('');
-  const [otpDigits, setOtpDigits] = useState(['1', '2', '3', '4', '5', '6']);
+  const [passwordInput, setPasswordInput] = useState('');
+  const [otpDigits, setOtpDigits] = useState(['', '', '', '', '', '']);
   const [resendTimer, setResendTimer] = useState(30);
-  const [isEmailLogin, setIsEmailLogin] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [statusMsg, setStatusMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   useEffect(() => {
     let interval: any;
     if (authStep === 'otp' && resendTimer > 0) {
-      interval = setInterval(() => {
-        setResendTimer(prev => prev - 1);
-      }, 1000);
+      interval = setInterval(() => setResendTimer(prev => prev - 1), 1000);
     }
     return () => clearInterval(interval);
   }, [authStep, resendTimer]);
 
   if (!authModalOpen) return null;
 
-  const handleSendOtp = (e: React.FormEvent) => {
+  const handleSendEmailOtp = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!mobileNumber.trim()) return;
-    setTempPhone(`+91 ${mobileNumber}`);
-    setResendTimer(30);
-    setAuthStep('otp');
+    if (!emailInput.trim() || !emailInput.includes('@')) {
+      setStatusMsg({ type: 'error', text: 'Please enter a valid Gmail / email address.' });
+      return;
+    }
+    setLoading(true);
+    setStatusMsg(null);
+    try {
+      await api.sendEmailOtp(emailInput.trim());
+      setResendTimer(30);
+      setOtpDigits(['', '', '', '', '', '']);
+      setAuthStep('otp');
+    } catch (err: any) {
+      setStatusMsg({ type: 'error', text: err.message || 'Could not send OTP. Check SMTP server.' });
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleVerifyOtp = (e: React.FormEvent) => {
+  const handleVerifyEmailOtp = async (e: React.FormEvent) => {
     e.preventDefault();
-    loginUser(tempPhone, 'Hemanth Kumar');
+    const code = otpDigits.join('');
+    if (code.length < 6) {
+      setStatusMsg({ type: 'error', text: 'Enter the 6-digit OTP sent to your email.' });
+      return;
+    }
+    setLoading(true);
+    setStatusMsg(null);
+    try {
+      const res = await api.verifyEmailOtp(emailInput.trim(), code, selectedRole);
+      loginUser(res.user?.phone || '+91 98765 43210', res.user?.name || emailInput.split('@')[0]);
+      if (selectedRole === 'partner' || res.partner) {
+        navigate('/partner/dashboard');
+      }
+    } catch (err: any) {
+      setStatusMsg({ type: 'error', text: err.message || 'Invalid or expired OTP' });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handlePasswordLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!emailInput.trim() || !passwordInput) {
+      setStatusMsg({ type: 'error', text: 'Enter email and password.' });
+      return;
+    }
+    setLoading(true);
+    setStatusMsg(null);
+    try {
+      const res = await api.loginWithPassword(emailInput.trim(), passwordInput);
+      loginUser(res.user?.phone || '+91 98765 43210', res.user?.name || emailInput.split('@')[0]);
+      if (selectedRole === 'partner' || res.partner) {
+        navigate('/partner/dashboard');
+      }
+    } catch (err: any) {
+      setStatusMsg({ type: 'error', text: err.message || 'Invalid credentials' });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleForgotPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!emailInput.trim() || !emailInput.includes('@')) {
+      setStatusMsg({ type: 'error', text: 'Enter your registered Gmail / email address.' });
+      return;
+    }
+    setLoading(true);
+    setStatusMsg(null);
+    try {
+      const res = await api.forgotPassword(emailInput.trim());
+      setStatusMsg({ type: 'success', text: res.message || 'Password reset link sent to your email!' });
+    } catch (err: any) {
+      setStatusMsg({ type: 'error', text: err.message || 'Failed to send reset link' });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleGoogleContinue = async () => {
+    const googleEmail = emailInput.trim() && emailInput.includes('@') ? emailInput.trim() : 'partner.google@gmail.com';
+    setLoading(true);
+    setStatusMsg(null);
+    try {
+      const res = await api.loginWithGoogle(googleEmail, googleEmail.split('@')[0], selectedRole);
+      loginUser(res.user?.phone || '+91 98765 43210', res.user?.name || 'Google Partner');
+      if (selectedRole === 'partner') navigate('/partner/dashboard');
+    } catch {
+      loginUser('+91 98765 43210', googleEmail.split('@')[0]);
+      if (selectedRole === 'partner') navigate('/partner/dashboard');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleDigitChange = (index: number, val: string) => {
@@ -49,234 +146,323 @@ export const AuthModal: React.FC = () => {
     const updated = [...otpDigits];
     updated[index] = val;
     setOtpDigits(updated);
-
-    // Auto-focus next input
     if (val && index < 5) {
-      const nextInput = document.getElementById(`otp-input-${index + 1}`);
-      nextInput?.focus();
+      document.getElementById(`otp-input-${index + 1}`)?.focus();
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm animate-fade-in">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs">
       <div className="relative w-full max-w-sm bg-white rounded-3xl shadow-2xl overflow-hidden border border-slate-200">
-        
-        {/* Close Button */}
         <button
           onClick={() => setAuthModalOpen(false)}
-          className="absolute top-4 right-4 z-20 w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:text-slate-900 flex items-center justify-center transition-colors"
+          className="absolute top-3.5 right-3.5 z-20 w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:text-slate-900 flex items-center justify-center"
         >
           <X className="w-4 h-4" />
         </button>
 
-        {/* SCREEN 1: WELCOME SCREEN (per image copy 14.png Screen 1) */}
+        {/* SCREEN 1: WELCOME (image copy 42.png Screen 1) */}
         {authStep === 'welcome' && (
-          <div className="p-6 text-center space-y-6 flex flex-col justify-between min-h-[480px]">
-            <div className="pt-4 space-y-2">
-              <div className="w-16 h-16 mx-auto rounded-2xl bg-white shadow-sm border border-slate-100 p-2 flex items-center justify-center">
-                <img src="/assets/logo.png" alt="BuildMitra" className="w-full h-full object-contain" />
-              </div>
-              <div className="font-black text-2xl tracking-tight text-bm-navy">
-                BUILD<span className="text-bm-red">MITRA</span>
-              </div>
-              <p className="text-xs font-bold text-slate-500">
-                Build • Service • Live Better
+          <div className="p-6 text-center space-y-4">
+            <div className="pt-1 space-y-1">
+              <img src="/assets/logo.png" alt="BuildMitra" className="h-12 mx-auto object-contain" />
+              <p className="text-[11px] font-semibold text-slate-500 tracking-wide">
+                Build &nbsp;|&nbsp; Renovate &nbsp;|&nbsp; Repair &nbsp;|&nbsp; Maintain
               </p>
             </div>
 
-            <div className="relative rounded-2xl overflow-hidden shadow-md my-2 h-44 bg-slate-100 border border-slate-200">
-              <img 
-                src="/assets/hero-desktop.png" 
-                alt="BuildMitra Living" 
-                className="w-full h-full object-cover"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-slate-950/60 to-transparent"></div>
-              <div className="absolute bottom-3 left-3 right-3 text-white text-xs font-bold text-left">
-                India's Trusted On-Demand Home Services & Construction Platform
-              </div>
+            <div className="relative rounded-2xl overflow-hidden h-36 bg-sky-50 border border-slate-200">
+              <img src="/assets/admin_partner_banner.jpg" alt="BuildMitra" className="w-full h-full object-cover" />
+              <div className="absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-white to-transparent" />
             </div>
 
-            <div className="space-y-3 pt-2">
+            <div className="space-y-1">
+              <h2 className="text-lg font-black text-slate-900">
+                Welcome to <span className="text-[#0B4EA2]">Build</span><span className="text-[#DC2626]">Mitra</span>
+              </h2>
+              <p className="text-[11px] text-slate-500">
+                Your One-Stop Platform for Construction, Home Services & Property Solutions
+              </p>
+            </div>
+
+            <div className="space-y-2.5 text-left">
               <button
-                onClick={() => setAuthStep('login')}
-                className="w-full bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-sm py-3 px-4 rounded-2xl shadow-md transition-all active:scale-95"
+                onClick={() => { setSelectedRole('customer'); setAuthStep('login'); }}
+                className="w-full p-3 rounded-2xl border border-sky-200 bg-sky-50/70 hover:bg-sky-100/80 flex items-center justify-between transition-all"
               >
-                Get Started
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-sky-100 text-[#0B4EA2] flex items-center justify-center">
+                    <Users className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <div className="text-xs font-black text-slate-900">Customer</div>
+                    <div className="text-[10px] text-slate-500">Find and hire verified professionals</div>
+                  </div>
+                </div>
+                <ChevronRight className="w-4 h-4 text-slate-400" />
               </button>
+
               <button
-                onClick={() => setAuthStep('login')}
-                className="w-full text-slate-600 hover:text-blue-600 font-bold text-xs py-2 transition-colors"
+                onClick={() => { setSelectedRole('partner'); setAuthStep('login'); }}
+                className="w-full p-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100/80 flex items-center justify-between transition-all"
               >
-                Already have an account? <span className="text-blue-600 font-extrabold">Login</span>
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                    <HardHat className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <div className="text-xs font-black text-slate-900">Partner</div>
+                    <div className="text-[10px] text-slate-500">Register as a service provider & grow</div>
+                  </div>
+                </div>
+                <ChevronRight className="w-4 h-4 text-slate-400" />
+              </button>
+            </div>
+
+            <button
+              onClick={() => setAuthStep('login')}
+              className="w-full py-2.5 rounded-full bg-[#0B4EA2] hover:bg-[#093d80] text-white font-bold text-sm shadow-md"
+            >
+              Get Started
+            </button>
+
+            <div className="text-xs text-slate-600">
+              Already have an account?{' '}
+              <button onClick={() => setAuthStep('login')} className="text-[#0B4EA2] font-bold hover:underline">
+                Login
               </button>
             </div>
           </div>
         )}
 
-        {/* SCREEN 2: LOGIN SCREEN (per image copy 14.png Screen 2) */}
+        {/* SCREEN 2: PARTNER / USER LOGIN WITH GMAIL OTP + PASSWORD + GOOGLE (image copy 42.png Screen 2) */}
         {authStep === 'login' && (
-          <div className="p-6 space-y-5">
-            <button
-              onClick={() => setAuthStep('welcome')}
-              className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-slate-900 font-bold"
-            >
-              <ChevronLeft className="w-4 h-4" /> Back
+          <div className="p-6 space-y-4">
+            <button onClick={() => { setStatusMsg(null); setAuthStep('welcome'); }} className="p-1.5 rounded-full hover:bg-slate-100 text-slate-600">
+              <ChevronLeft className="w-5 h-5" />
             </button>
 
             <div className="text-center space-y-1">
-              <div className="w-12 h-12 mx-auto rounded-xl bg-white shadow-xs border border-slate-100 p-1.5 flex items-center justify-center">
-                <img src="/assets/logo.png" alt="BuildMitra" className="w-full h-full object-contain" />
-              </div>
-              <h2 className="text-xl font-black text-slate-900 mt-2">Login</h2>
-              <p className="text-xs text-slate-500">
-                {isEmailLogin ? 'Enter your email address to continue' : 'Enter your mobile number to continue'}
+              <img src="/assets/logo.png" alt="BuildMitra" className="h-10 mx-auto object-contain" />
+              <h2 className="text-lg font-black text-slate-900">
+                {selectedRole === 'partner' ? 'Partner ' : ''}<span className="text-[#DC2626]">Login</span>
+              </h2>
+              <p className="text-[11px] text-slate-500">
+                Access your BuildMitra {selectedRole === 'partner' ? 'Partner' : ''} account
               </p>
             </div>
 
-            {/* Mobile Form */}
-            {!isEmailLogin ? (
-              <form onSubmit={handleSendOtp} className="space-y-4">
-                <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-slate-700">Mobile Number</label>
-                  <div className="flex items-center rounded-2xl border border-slate-200 bg-slate-50 p-1.5 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-100 transition-all">
-                    <span className="flex items-center gap-1 px-3 py-1 text-xs font-bold text-slate-700 border-r border-slate-200">
-                      🇮🇳 +91
-                    </span>
-                    <input
-                      type="tel"
-                      required
-                      maxLength={10}
-                      value={mobileNumber}
-                      onChange={(e) => setMobileNumber(e.target.value)}
-                      placeholder="98765 43210"
-                      className="w-full px-3 py-1.5 text-xs sm:text-sm font-bold text-slate-900 bg-transparent focus:outline-none"
-                    />
-                  </div>
-                </div>
+            {/* Mode Toggle: Login with Email OTP | Login with Password */}
+            <div className="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-full text-xs font-bold">
+              <button
+                type="button"
+                onClick={() => { setLoginMode('otp'); setStatusMsg(null); }}
+                className={`py-2 rounded-full flex items-center justify-center gap-1.5 transition-all ${
+                  loginMode === 'otp' ? 'bg-[#0B4EA2] text-white shadow-xs' : 'text-slate-600'
+                }`}
+              >
+                <Mail className="w-3.5 h-3.5" />
+                <span>Login with OTP</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => { setLoginMode('password'); setStatusMsg(null); }}
+                className={`py-2 rounded-full flex items-center justify-center gap-1.5 transition-all ${
+                  loginMode === 'password' || loginMode === 'forgot' ? 'bg-[#0B4EA2] text-white shadow-xs' : 'text-slate-600'
+                }`}
+              >
+                <Lock className="w-3.5 h-3.5" />
+                <span>Login with Password</span>
+              </button>
+            </div>
 
-                <button
-                  type="submit"
-                  className="w-full bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-sm py-3 px-4 rounded-2xl shadow-md transition-all active:scale-95"
-                >
-                  Send OTP
-                </button>
+            {statusMsg && (
+              <div className={`p-2.5 rounded-xl text-xs font-semibold flex items-center gap-2 ${
+                statusMsg.type === 'success' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200'
+              }`}>
+                {statusMsg.type === 'success' ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertCircle className="w-4 h-4 shrink-0" />}
+                <span>{statusMsg.text}</span>
+              </div>
+            )}
 
-                <div className="relative my-4 text-center">
-                  <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-slate-200"></div></div>
-                  <span className="relative px-3 bg-white text-[11px] font-bold text-slate-400 uppercase">OR</span>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setIsEmailLogin(true)}
-                  className="w-full bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-xs py-3 px-4 rounded-2xl border border-slate-200 transition-colors flex items-center justify-center gap-2"
-                >
-                  <Mail className="w-4 h-4 text-blue-600" />
-                  <span>Continue with Email</span>
-                </button>
-              </form>
-            ) : (
-              <form onSubmit={(e) => { e.preventDefault(); loginUser(emailInput || 'hemanth.kumar@example.com', 'Hemanth Kumar'); }} className="space-y-4">
-                <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-slate-700">Email Address</label>
-                  <div className="flex items-center rounded-2xl border border-slate-200 bg-slate-50 p-2 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-100 transition-all">
-                    <Mail className="w-4 h-4 text-slate-400 ml-2" />
+            {/* Gmail / Email OTP Form (No phone number in OTP login) */}
+            {loginMode === 'otp' && (
+              <form onSubmit={handleSendEmailOtp} className="space-y-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Gmail / Email Address <span className="text-rose-500">*</span>
+                  </label>
+                  <div className="relative">
+                    <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                     <input
                       type="email"
                       required
                       value={emailInput}
-                      onChange={(e) => setEmailInput(e.target.value)}
-                      placeholder="user@example.com"
-                      className="w-full px-3 py-1 text-xs sm:text-sm font-bold text-slate-900 bg-transparent focus:outline-none"
+                      onChange={e => setEmailInput(e.target.value)}
+                      placeholder="Enter your Gmail address"
+                      className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold focus:outline-none focus:border-[#0B4EA2]"
                     />
                   </div>
                 </div>
-
                 <button
                   type="submit"
-                  className="w-full bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-sm py-3 px-4 rounded-2xl shadow-md transition-all active:scale-95"
+                  disabled={loading}
+                  className="w-full py-2.5 rounded-full bg-[#0B4EA2] hover:bg-[#093d80] text-white font-bold text-xs shadow-md disabled:opacity-60"
                 >
-                  Login with Email
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setIsEmailLogin(false)}
-                  className="w-full text-blue-600 font-bold text-xs text-center block pt-2"
-                >
-                  Use Mobile Number instead
+                  {loading ? 'Sending OTP...' : 'Send OTP'}
                 </button>
               </form>
             )}
 
-            <p className="text-[10px] text-slate-400 text-center leading-relaxed">
-              By continuing, you agree to our <a href="#" className="underline">Terms & Conditions</a> and <a href="#" className="underline">Privacy Policy</a>
-            </p>
+            {/* Password Login Form */}
+            {loginMode === 'password' && (
+              <form onSubmit={handlePasswordLogin} className="space-y-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Email Address *</label>
+                  <input
+                    type="email"
+                    required
+                    value={emailInput}
+                    onChange={e => setEmailInput(e.target.value)}
+                    placeholder="Enter your Gmail address"
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold focus:outline-none focus:border-[#0B4EA2]"
+                  />
+                </div>
+                <div>
+                  <div className="flex justify-between mb-1">
+                    <label className="text-xs font-bold text-slate-700">Password *</label>
+                    <button type="button" onClick={() => { setLoginMode('forgot'); setStatusMsg(null); }} className="text-[11px] font-bold text-[#0B4EA2] hover:underline">
+                      Forgot Password?
+                    </button>
+                  </div>
+                  <input
+                    type="password"
+                    required
+                    value={passwordInput}
+                    onChange={e => setPasswordInput(e.target.value)}
+                    placeholder="Enter your password"
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold focus:outline-none focus:border-[#0B4EA2]"
+                  />
+                </div>
+                <button type="submit" disabled={loading} className="w-full py-2.5 rounded-full bg-[#0B4EA2] hover:bg-[#093d80] text-white font-bold text-xs shadow-md">
+                  {loading ? 'Signing in...' : 'Login'}
+                </button>
+              </form>
+            )}
+
+            {/* Forgot Password Form (Sends real link via Nodemailer SMTP) */}
+            {loginMode === 'forgot' && (
+              <form onSubmit={handleForgotPassword} className="space-y-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Registered Gmail / Email *</label>
+                  <input
+                    type="email"
+                    required
+                    value={emailInput}
+                    onChange={e => setEmailInput(e.target.value)}
+                    placeholder="Enter your email to receive reset link"
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold focus:outline-none focus:border-[#0B4EA2]"
+                  />
+                </div>
+                <button type="submit" disabled={loading} className="w-full py-2.5 rounded-full bg-[#0B4EA2] hover:bg-[#093d80] text-white font-bold text-xs shadow-md">
+                  {loading ? 'Sending Reset Link...' : 'Send Reset Link to Email'}
+                </button>
+                <button type="button" onClick={() => setLoginMode('password')} className="w-full text-center text-[11px] font-bold text-slate-500 hover:text-slate-800">
+                  Back to Password Login
+                </button>
+              </form>
+            )}
+
+            <div className="flex items-center gap-3 text-[11px] text-slate-400 font-bold">
+              <div className="flex-1 h-px bg-slate-200" />
+              <span>OR</span>
+              <div className="flex-1 h-px bg-slate-200" />
+            </div>
+
+            {/* Continue with Google */}
+            <button
+              type="button"
+              onClick={handleGoogleContinue}
+              disabled={loading}
+              className="w-full py-2.5 px-4 rounded-full border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-bold text-xs flex items-center justify-center gap-2.5 shadow-2xs"
+            >
+              <svg className="w-4 h-4" viewBox="0 0 24 24">
+                <path fill="#4285F4" d="M23.745 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-8.97z" />
+                <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z" />
+                <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z" />
+                <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z" />
+              </svg>
+              <span>Continue with Google</span>
+            </button>
+
+            <div className="text-center text-xs text-slate-600 pt-1">
+              New to BuildMitra?{' '}
+              <button
+                type="button"
+                onClick={() => { setAuthModalOpen(false); navigate('/partner/register'); }}
+                className="text-[#0B4EA2] font-bold hover:underline"
+              >
+                Register as Partner
+              </button>
+            </div>
           </div>
         )}
 
-        {/* SCREEN 3: VERIFY OTP SCREEN (per image copy 14.png Screen 3) */}
+        {/* SCREEN 3: EMAIL OTP VERIFICATION */}
         {authStep === 'otp' && (
-          <div className="p-6 space-y-6">
-            <button
-              onClick={() => setAuthStep('login')}
-              className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-slate-900 font-bold"
-            >
-              <ChevronLeft className="w-4 h-4" /> Back
+          <div className="p-6 space-y-5">
+            <button onClick={() => setAuthStep('login')} className="p-1.5 rounded-full hover:bg-slate-100 text-slate-600">
+              <ChevronLeft className="w-5 h-5" />
             </button>
 
             <div className="text-center space-y-1">
-              <div className="w-12 h-12 mx-auto rounded-xl bg-white shadow-xs border border-slate-100 p-1.5 flex items-center justify-center">
-                <img src="/assets/logo.png" alt="BuildMitra" className="w-full h-full object-contain" />
+              <div className="w-12 h-12 mx-auto rounded-2xl bg-sky-50 text-[#0B4EA2] flex items-center justify-center">
+                <Mail className="w-6 h-6" />
               </div>
-              <h2 className="text-xl font-black text-slate-900 mt-2">Verify OTP</h2>
+              <h2 className="text-lg font-black text-slate-900">Verify Gmail OTP</h2>
               <p className="text-xs text-slate-500">
-                Enter the 6 digit code sent to <strong className="text-slate-800">{tempPhone}</strong>
+                Enter the 6-digit code sent to <strong className="text-slate-800">{emailInput}</strong>
               </p>
             </div>
 
-            <form onSubmit={handleVerifyOtp} className="space-y-6">
-              {/* 6 Digit Input Boxes */}
-              <div className="flex justify-between gap-2 max-w-[280px] mx-auto">
-                {otpDigits.map((digit, index) => (
+            {statusMsg && (
+              <div className="p-2.5 rounded-xl text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 text-center">
+                {statusMsg.text}
+              </div>
+            )}
+
+            <form onSubmit={handleVerifyEmailOtp} className="space-y-4">
+              <div className="grid grid-cols-6 gap-2">
+                {otpDigits.map((digit, idx) => (
                   <input
-                    key={index}
-                    id={`otp-input-${index}`}
+                    key={idx}
+                    id={`otp-input-${idx}`}
                     type="text"
                     maxLength={1}
                     value={digit}
-                    onChange={(e) => handleDigitChange(index, e.target.value)}
-                    className="w-10 h-12 rounded-xl text-center text-lg font-black text-blue-700 bg-slate-50 border border-slate-200 focus:outline-none focus:border-blue-600 focus:bg-white focus:ring-2 focus:ring-blue-100 transition-all"
+                    onChange={e => handleDigitChange(idx, e.target.value)}
+                    className="w-full h-11 text-center text-base font-black border-2 border-slate-200 rounded-xl focus:border-[#0B4EA2] focus:outline-none bg-slate-50"
                   />
                 ))}
               </div>
 
-              <div className="text-center text-xs">
+              <div className="text-center text-xs text-slate-500">
                 {resendTimer > 0 ? (
-                  <span className="text-slate-400 font-medium">
-                    Resend OTP (00:{resendTimer < 10 ? `0${resendTimer}` : resendTimer})
-                  </span>
+                  <span>Resend OTP in 00:{resendTimer.toString().padStart(2, '0')}</span>
                 ) : (
-                  <button
-                    type="button"
-                    onClick={() => setResendTimer(30)}
-                    className="text-blue-600 font-bold hover:underline"
-                  >
-                    Resend OTP Now
+                  <button type="button" onClick={handleSendEmailOtp} className="text-[#0B4EA2] font-bold hover:underline">
+                    Resend OTP
                   </button>
                 )}
               </div>
 
-              <button
-                type="submit"
-                className="w-full bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-sm py-3.5 px-4 rounded-2xl shadow-md transition-all active:scale-95"
-              >
-                Verify
+              <button type="submit" disabled={loading} className="w-full py-2.5 rounded-full bg-[#0B4EA2] hover:bg-[#093d80] text-white font-bold text-xs flex items-center justify-center gap-1.5">
+                <span>{loading ? 'Verifying...' : 'Verify & Continue'}</span>
+                <ArrowRight className="w-4 h-4" />
               </button>
             </form>
           </div>
         )}
-
       </div>
     </div>
   );

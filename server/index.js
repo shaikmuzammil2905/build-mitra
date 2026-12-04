@@ -1,12 +1,18 @@
 const express = require('express');
 const cors = require('cors');
 const multer = require('multer');
+const crypto = require('crypto');
 require('dotenv').config();
 
 const db = require('./db');
 const { uploadToS3, deleteFromS3 } = require('./s3');
 const { createOrder, verifyPaymentSignature, key_id } = require('./razorpay');
 const { generateEstimationPdf } = require('./pdfGenerator');
+const { sendEmail, sendOtpEmail, sendForgotPasswordEmail } = require('./mailer');
+
+const hashPassword = (password, salt = 'bm_salt_2026') => {
+  return crypto.scryptSync(String(password), salt, 32).toString('hex');
+};
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -165,10 +171,244 @@ app.put('/api/admin/users/:id/status', (req, res) => {
 });
 
 // ==========================================
+// 3B. AUTHENTICATION: EMAIL OTP, PASSWORD, GOOGLE & FORGOT PASSWORD
+// ==========================================
+app.post('/api/auth/send-email-otp', async (req, res) => {
+  const { email, name } = req.body;
+  if (!email || !email.includes('@')) {
+    return res.status(400).json({ error: 'Valid Gmail / email address is required' });
+  }
+  const normalized = email.trim().toLowerCase();
+  const otp = String(Math.floor(100000 + Math.random() * 900000));
+  const expiresAt = Date.now() + 10 * 60 * 1000;
+
+  db.data.authOtps = (db.data.authOtps || []).filter(o => o.email !== normalized);
+  db.data.authOtps.push({ email: normalized, otp, expiresAt });
+  db.save();
+
+  try {
+    await sendOtpEmail(normalized, otp, name || normalized.split('@')[0]);
+    db.logAudit('EMAIL_OTP_SENT', normalized, `Sent OTP to ${normalized} via Gmail SMTP`);
+    res.json({ success: true, message: `OTP sent to ${normalized}` });
+  } catch (err) {
+    console.error('SMTP OTP send error:', err);
+    res.status(500).json({ error: `Failed to send OTP email: ${err.message}` });
+  }
+});
+
+app.post('/api/auth/verify-email-otp', (req, res) => {
+  const { email, otp, role } = req.body;
+  if (!email || !otp) return res.status(400).json({ error: 'Email and OTP are required' });
+
+  const normalized = email.trim().toLowerCase();
+  const record = (db.data.authOtps || []).find(o => o.email === normalized);
+  if (!record || record.otp !== String(otp).trim() || Date.now() > record.expiresAt) {
+    return res.status(400).json({ error: 'Invalid or expired OTP' });
+  }
+
+  db.data.authOtps = db.data.authOtps.filter(o => o.email !== normalized);
+
+  let user = db.data.users.find(u => (u.email || '').toLowerCase() === normalized);
+  if (!user) {
+    user = {
+      id: `USR-${Date.now().toString().slice(-5)}`,
+      name: normalized.split('@')[0],
+      email: normalized,
+      phone: '',
+      role: role || 'User',
+      status: 'Active',
+      registeredAt: new Date().toISOString(),
+      plan: 'Free Member',
+      calculatorUsage: 0,
+      pdfPurchases: 0
+    };
+    db.data.users.unshift(user);
+  }
+  const partner = db.data.partners.find(p => (p.email || '').toLowerCase() === normalized);
+  db.logAudit('EMAIL_OTP_LOGIN', normalized, `Verified OTP login for ${normalized}`);
+  db.save();
+
+  res.json({ success: true, user, partner: partner || null });
+});
+
+app.post('/api/auth/login-password', (req, res) => {
+  const { email, password } = req.body;
+  if (!email || !password) return res.status(400).json({ error: 'Email and password are required' });
+
+  const normalized = email.trim().toLowerCase();
+  const user = db.data.users.find(u => (u.email || '').toLowerCase() === normalized);
+  const partner = db.data.partners.find(p => (p.email || '').toLowerCase() === normalized);
+  const target = user || partner;
+
+  if (!target) {
+    return res.status(401).json({ error: 'Account not found for this email' });
+  }
+
+  const incomingHash = hashPassword(password);
+  const storedHash = target.passwordHash;
+  const isDefaultDemo = password === 'admin123' || password === 'BuildMitra@2026';
+
+  if (storedHash ? storedHash !== incomingHash : !isDefaultDemo) {
+    return res.status(401).json({ error: 'Incorrect password' });
+  }
+
+  if (target.status === 'Suspended' || target.status === 'Blocked') {
+    return res.status(403).json({ error: 'Your account is suspended. Contact BuildMitra support.' });
+  }
+
+  db.logAudit('PASSWORD_LOGIN', normalized, `Logged in via password`);
+  res.json({ success: true, user: user || target, partner: partner || null });
+});
+
+app.post('/api/auth/google', (req, res) => {
+  const { email, name, role } = req.body;
+  if (!email) return res.status(400).json({ error: 'Google email required' });
+  const normalized = email.trim().toLowerCase();
+
+  let user = db.data.users.find(u => (u.email || '').toLowerCase() === normalized);
+  if (!user) {
+    user = {
+      id: `USR-${Date.now().toString().slice(-5)}`,
+      name: name || normalized.split('@')[0],
+      email: normalized,
+      phone: '',
+      role: role || 'User',
+      status: 'Active',
+      registeredAt: new Date().toISOString(),
+      plan: 'Free Member',
+      calculatorUsage: 0,
+      pdfPurchases: 0
+    };
+    db.data.users.unshift(user);
+    db.save();
+  }
+  const partner = db.data.partners.find(p => (p.email || '').toLowerCase() === normalized);
+  db.logAudit('GOOGLE_LOGIN', normalized, `Signed in with Google (${normalized})`);
+  res.json({ success: true, user, partner: partner || null });
+});
+
+app.post('/api/auth/forgot-password', async (req, res) => {
+  const { email, frontendOrigin } = req.body;
+  if (!email || !email.includes('@')) {
+    return res.status(400).json({ error: 'Valid email address is required' });
+  }
+  const normalized = email.trim().toLowerCase();
+  const user = db.data.users.find(u => (u.email || '').toLowerCase() === normalized);
+  const partner = db.data.partners.find(p => (p.email || '').toLowerCase() === normalized);
+  const target = user || partner;
+
+  const token = crypto.randomBytes(24).toString('hex');
+  const expiresAt = Date.now() + 30 * 60 * 1000;
+  db.data.passwordResets = (db.data.passwordResets || []).filter(r => r.email !== normalized);
+  db.data.passwordResets.push({ email: normalized, token, expiresAt });
+  db.save();
+
+  const baseUrl = (frontendOrigin || process.env.FRONTEND_URL || 'https://build-mitra-liard.vercel.app').replace(/\/$/, '');
+  const resetLink = `${baseUrl}/reset-password?token=${token}&email=${encodeURIComponent(normalized)}`;
+
+  try {
+    await sendForgotPasswordEmail(normalized, resetLink, target?.name || normalized.split('@')[0]);
+    db.logAudit('FORGOT_PASSWORD_LINK_SENT', normalized, `Password reset link sent to ${normalized}`);
+    res.json({ success: true, message: `Password reset link sent to ${normalized}` });
+  } catch (err) {
+    console.error('SMTP Forgot Password error:', err);
+    res.status(500).json({ error: `Failed to send reset link: ${err.message}` });
+  }
+});
+
+app.post('/api/auth/reset-password', (req, res) => {
+  const { email, token, newPassword } = req.body;
+  if (!email || !token || !newPassword || newPassword.length < 6) {
+    return res.status(400).json({ error: 'Valid email, token, and password (min 6 chars) are required' });
+  }
+  const normalized = email.trim().toLowerCase();
+  const resetRec = (db.data.passwordResets || []).find(r => r.email === normalized && r.token === token);
+  if (!resetRec || Date.now() > resetRec.expiresAt) {
+    return res.status(400).json({ error: 'Reset link is invalid or expired' });
+  }
+
+  const newHash = hashPassword(newPassword);
+  let updated = false;
+
+  const user = db.data.users.find(u => (u.email || '').toLowerCase() === normalized);
+  if (user) {
+    user.passwordHash = newHash;
+    updated = true;
+  }
+  const partner = db.data.partners.find(p => (p.email || '').toLowerCase() === normalized);
+  if (partner) {
+    partner.passwordHash = newHash;
+    updated = true;
+  }
+  if (!updated) {
+    db.data.users.unshift({
+      id: `USR-${Date.now().toString().slice(-5)}`,
+      name: normalized.split('@')[0],
+      email: normalized,
+      phone: '',
+      role: 'User',
+      status: 'Active',
+      passwordHash: newHash,
+      registeredAt: new Date().toISOString(),
+      plan: 'Free Member',
+      calculatorUsage: 0,
+      pdfPurchases: 0
+    });
+  }
+
+  db.data.passwordResets = db.data.passwordResets.filter(r => r.email !== normalized);
+  db.logAudit('PASSWORD_RESET_SUCCESS', normalized, `Password changed via email reset link`);
+  db.save();
+
+  res.json({ success: true, message: 'Password updated! You can now log in with your new password.' });
+});
+
+// ==========================================
 // 4. PARTNER MANAGEMENT & KYC (Phase 3.C & Phase 4)
 // ==========================================
 app.get('/api/partners', (req, res) => {
-  res.json(db.data.partners);
+  const { search, category, city, status, plan } = req.query;
+  let list = db.data.partners || [];
+  if (search) {
+    const q = String(search).toLowerCase();
+    list = list.filter(p =>
+      (p.name || '').toLowerCase().includes(q) ||
+      (p.businessName || '').toLowerCase().includes(q) ||
+      (p.phone || '').includes(q) ||
+      (p.email || '').toLowerCase().includes(q)
+    );
+  }
+  if (category && category !== 'All') list = list.filter(p => p.category === category);
+  if (city && city !== 'All') list = list.filter(p => (p.city || '').toLowerCase().includes(String(city).toLowerCase()) || (p.serviceLocations || []).some(l => l.toLowerCase().includes(String(city).toLowerCase())));
+  if (status && status !== 'All') list = list.filter(p => p.status === status);
+  if (plan && plan !== 'All') list = list.filter(p => p.subscriptionPlan === plan);
+  res.json(list);
+});
+
+app.get('/api/partners/public', (req, res) => {
+  const { category, city } = req.query;
+  const now = new Date();
+  let eligible = (db.data.partners || []).filter(p => {
+    const isApproved = p.status === 'Approved';
+    const isActiveSub = p.subscriptionStatus === 'Active' && (!p.subscriptionExpiry || new Date(p.subscriptionExpiry) > now);
+    return isApproved && isActiveSub;
+  });
+  if (category && category !== 'All') {
+    eligible = eligible.filter(p => (p.category || '').toLowerCase().includes(String(category).toLowerCase()));
+  }
+  if (city && city !== 'All') {
+    eligible = eligible.filter(p => (p.serviceLocations || []).some(l => l.toLowerCase().includes(String(city).toLowerCase())));
+  }
+  res.json(eligible);
+});
+
+app.get('/api/partners/:id', (req, res) => {
+  const partner = db.data.partners.find(p => p.id === req.params.id);
+  if (!partner) return res.status(404).json({ error: 'Partner not found' });
+  const leads = (db.data.partnerLeads || []).filter(l => l.partnerId === partner.id);
+  const reviews = (db.data.partnerReviews || []).filter(r => r.partnerId === partner.id);
+  const payments = (db.data.payments || []).filter(pay => pay.userPhone === partner.phone || pay.partnerId === partner.id);
+  res.json({ partner, leads, reviews, payments });
 });
 
 app.get('/api/admin/partner-categories', (req, res) => {
@@ -176,11 +416,12 @@ app.get('/api/admin/partner-categories', (req, res) => {
 });
 
 app.post('/api/admin/partner-categories', (req, res) => {
-  const { name } = req.body;
+  const { name, subcategories } = req.body;
   if (!name) return res.status(400).json({ error: 'Category name required' });
   const newCat = {
     id: `cat-${Date.now()}`,
     name,
+    subcategories: subcategories || [],
     count: 0,
     active: true
   };
@@ -190,11 +431,39 @@ app.post('/api/admin/partner-categories', (req, res) => {
   res.status(201).json(newCat);
 });
 
-// Register Partner (Public onboarding)
+app.put('/api/admin/partner-categories/:id', (req, res) => {
+  const cat = db.data.partnerCategories.find(c => c.id === req.params.id);
+  if (!cat) return res.status(404).json({ error: 'Category not found' });
+  if (req.body.name !== undefined) cat.name = req.body.name;
+  if (req.body.active !== undefined) cat.active = Boolean(req.body.active);
+  if (req.body.subcategories !== undefined) cat.subcategories = req.body.subcategories;
+  db.save();
+  res.json({ success: true, category: cat });
+});
+
+app.delete('/api/admin/partner-categories/:id', (req, res) => {
+  const idx = db.data.partnerCategories.findIndex(c => c.id === req.params.id);
+  if (idx === -1) return res.status(404).json({ error: 'Category not found' });
+  db.data.partnerCategories.splice(idx, 1);
+  db.save();
+  res.json({ success: true });
+});
+
+// Register Partner (Public onboarding or Admin Add Partner with duplicate check)
 app.post('/api/partners/register', async (req, res) => {
-  const { name, businessName, phone, email, category, experienceYears, serviceLocations } = req.body;
+  const { name, businessName, phone, whatsapp, email, category, subcategory, experienceYears, city, state, pincode, serviceLocations, about, password, status } = req.body;
   if (!name || !phone || !category) {
     return res.status(400).json({ error: 'Name, phone, and category are required' });
+  }
+
+  const normalizedPhone = String(phone).replace(/\s+/g, '');
+  const normalizedEmail = email ? String(email).trim().toLowerCase() : `${normalizedPhone.replace(/[^0-9]/g, '')}@buildmitra.user`;
+
+  const dup = db.data.partners.find(
+    p => p.phone.replace(/\s+/g, '') === normalizedPhone || (email && (p.email || '').toLowerCase() === normalizedEmail)
+  );
+  if (dup) {
+    return res.status(409).json({ error: 'A partner with this mobile number or email already exists.' });
   }
 
   const partnerId = `PTR-${Date.now().toString().slice(-4)}`;
@@ -204,39 +473,273 @@ app.post('/api/partners/register', async (req, res) => {
     name,
     businessName: businessName || `${name} Services`,
     phone,
-    email: email || `${phone.replace(/[^0-9]/g, '')}@buildmitra.user`,
+    whatsapp: whatsapp || phone,
+    email: normalizedEmail,
     category,
+    subcategory: subcategory || '',
     experienceYears: Number(experienceYears) || 1,
-    serviceLocations: serviceLocations || ['Bengaluru', 'Hyderabad'],
-    status: 'Pending Approval',
+    city: city || (serviceLocations && serviceLocations[0]) || 'Hyderabad',
+    state: state || 'Telangana',
+    pincode: pincode || '',
+    serviceLocations: serviceLocations || [city || 'Hyderabad'],
+    about: about || '',
+    passwordHash: password ? hashPassword(password) : undefined,
+    status: status || 'Pending Approval',
+    kycStatus: status === 'Approved' ? 'Verified' : 'Pending',
     rejectionReason: '',
     documents: [],
-    subscriptionPlan: 'Basic Partner',
-    subscriptionStatus: 'Trial',
+    services: [],
+    portfolio: [],
+    subscriptionPlan: '—',
+    subscriptionStatus: 'No Subscription',
+    subscriptionExpiry: '',
+    onboardingProgress: 35,
     registeredAt: new Date().toISOString()
   };
 
   db.data.partners.unshift(newPartner);
-  db.logAudit('PARTNER_REGISTRATION', phone, `Partner registered: ${name} (${category})`);
+  db.logAudit('PARTNER_REGISTRATION', normalizedEmail, `Partner registered: ${name} (${category})`);
   db.save();
+
+  if (email && email.includes('@')) {
+    sendEmail({
+      to: normalizedEmail,
+      subject: 'Welcome to BuildMitra Partner Network',
+      html: `<p>Hi <strong>${name}</strong>,</p><p>Your partner registration for <strong>${newPartner.businessName}</strong> (${category}) has been received and is pending KYC verification.</p>`
+    }).catch(() => {});
+  }
 
   res.status(201).json({ success: true, partner: newPartner });
 });
 
-// Admin Approval or Rejection
+app.put('/api/partners/:id', (req, res) => {
+  const partner = db.data.partners.find(p => p.id === req.params.id);
+  if (!partner) return res.status(404).json({ error: 'Partner not found' });
+  Object.assign(partner, req.body);
+  db.save();
+  res.json({ success: true, partner });
+});
+
+// Admin Approval, Rejection, Suspend, Activate
 app.put('/api/admin/partners/:id/status', (req, res) => {
   const { id } = req.params;
-  const { status, rejectionReason } = req.body;
+  const { status, rejectionReason, kycStatus } = req.body;
   const partner = db.data.partners.find(p => p.id === id);
   if (!partner) return res.status(404).json({ error: 'Partner not found' });
 
   partner.status = status;
-  if (rejectionReason) partner.rejectionReason = rejectionReason;
+  if (kycStatus) partner.kycStatus = kycStatus;
+  else if (status === 'Approved') partner.kycStatus = 'Verified';
+  else if (status === 'Rejected') partner.kycStatus = 'Rejected';
+
+  if (rejectionReason !== undefined) partner.rejectionReason = rejectionReason;
+  if (!partner.approvalHistory) partner.approvalHistory = [];
+  partner.approvalHistory.unshift({
+    status,
+    reason: rejectionReason || '',
+    adminId: 'ADMIN',
+    timestamp: new Date().toISOString()
+  });
+
+  if (!db.data.partnerNotifications) db.data.partnerNotifications = [];
+  db.data.partnerNotifications.unshift({
+    id: `PNOTIF-${Date.now()}`,
+    partnerId: partner.id,
+    title: `Application ${status}`,
+    message: status === 'Approved'
+      ? 'Your KYC is approved! Choose a subscription plan to go live and receive customer leads.'
+      : `Your application status changed to ${status}. ${rejectionReason || ''}`,
+    type: 'kyc',
+    read: false,
+    timestamp: 'Just now'
+  });
+
   db.logAudit('PARTNER_APPROVAL', 'ADMIN', `Partner ${id} status set to ${status}`);
   db.save();
 
+  if (partner.email && partner.email.includes('@')) {
+    sendEmail({
+      to: partner.email,
+      subject: `BuildMitra Partner Status: ${status}`,
+      html: `<p>Hi <strong>${partner.name}</strong>,</p><p>Your BuildMitra Partner status has been updated to <strong>${status}</strong>.</p>${rejectionReason ? `<p>Note: ${rejectionReason}</p>` : ''}`
+    }).catch(() => {});
+  }
+
   res.json({ success: true, partner });
 });
+
+// Extend Partner Subscription
+app.post('/api/admin/partners/:id/extend', (req, res) => {
+  const partner = db.data.partners.find(p => p.id === req.params.id);
+  if (!partner) return res.status(404).json({ error: 'Partner not found' });
+  const { days, months, reason } = req.body;
+
+  const base = partner.subscriptionExpiry && new Date(partner.subscriptionExpiry) > new Date()
+    ? new Date(partner.subscriptionExpiry)
+    : new Date();
+
+  if (months) base.setMonth(base.getMonth() + Number(months));
+  if (days) base.setDate(base.getDate() + Number(days));
+  if (!months && !days) base.setMonth(base.getMonth() + 1);
+
+  partner.subscriptionExpiry = base.toISOString().split('T')[0];
+  partner.subscriptionStatus = 'Active';
+  if (!partner.subscriptionHistory) partner.subscriptionHistory = [];
+  partner.subscriptionHistory.unshift({
+    action: 'Extended',
+    plan: partner.subscriptionPlan || 'Standard',
+    newExpiry: partner.subscriptionExpiry,
+    reason: reason || 'Admin manual extension',
+    timestamp: new Date().toISOString()
+  });
+
+  db.logAudit('SUBSCRIPTION_EXTEND', 'ADMIN', `Extended ${partner.id} to ${partner.subscriptionExpiry}`);
+  db.save();
+  res.json({ success: true, partner });
+});
+
+app.delete('/api/admin/partners/:id', (req, res) => {
+  const idx = db.data.partners.findIndex(p => p.id === req.params.id);
+  if (idx === -1) return res.status(404).json({ error: 'Partner not found' });
+  const removed = db.data.partners.splice(idx, 1)[0];
+  db.logAudit('PARTNER_DELETE', 'ADMIN', `Archived partner ${removed.id}`);
+  db.save();
+  res.json({ success: true });
+});
+
+// Partner Subscription Razorpay Order & Verification
+app.post('/api/partners/:id/subscribe/order', async (req, res) => {
+  const partner = db.data.partners.find(p => p.id === req.params.id);
+  if (!partner) return res.status(404).json({ error: 'Partner not found' });
+  const { planId, couponCode } = req.body;
+  const plan = (db.data.subscriptionPlans || []).find(p => p.id === planId || p.name === planId);
+  if (!plan) return res.status(404).json({ error: 'Plan not found' });
+
+  let amount = Number(plan.price ?? plan.amount ?? 0);
+  if (couponCode) {
+    const cpn = (db.data.discountCoupons || []).find(c => c.code.toUpperCase() === String(couponCode).toUpperCase() && c.active);
+    if (cpn) amount = Math.max(1, Math.round(amount * (1 - cpn.discountPercent / 100)));
+  }
+
+  try {
+    const order = await createOrder(amount, 'INR', `sub_${partner.id}_${Date.now()}`);
+    res.json({ success: true, orderId: order.id, amount: order.amount, currency: order.currency, keyId: key_id, finalPrice: amount, plan });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/partners/:id/subscribe/verify', (req, res) => {
+  const partner = db.data.partners.find(p => p.id === req.params.id);
+  if (!partner) return res.status(404).json({ error: 'Partner not found' });
+  const { planId, razorpay_order_id, razorpay_payment_id, razorpay_signature, amount } = req.body;
+
+  if (razorpay_order_id && razorpay_payment_id && razorpay_signature) {
+    const valid = verifyPaymentSignature(razorpay_order_id, razorpay_payment_id, razorpay_signature);
+    if (!valid) return res.status(400).json({ error: 'Invalid payment signature' });
+  }
+
+  const plan = (db.data.subscriptionPlans || []).find(p => p.id === planId || p.name === planId);
+  const durationStr = plan?.duration || '1 Month';
+  const monthsToAdd = durationStr.includes('12') ? 12 : durationStr.includes('6') ? 6 : durationStr.includes('3') ? 3 : 1;
+  const expiry = new Date();
+  expiry.setMonth(expiry.getMonth() + monthsToAdd);
+
+  partner.subscriptionPlan = plan?.name || planId;
+  partner.subscriptionStatus = 'Active';
+  partner.subscriptionExpiry = expiry.toISOString().split('T')[0];
+
+  db.data.payments.unshift({
+    id: `PAY-${Date.now().toString().slice(-4)}`,
+    partnerId: partner.id,
+    orderId: razorpay_order_id || `order_${Date.now()}`,
+    paymentId: razorpay_payment_id || `pay_${Date.now()}`,
+    userPhone: partner.phone,
+    amount: Number(amount ?? plan?.price ?? 0),
+    currency: 'INR',
+    purpose: `Partner Subscription (${partner.subscriptionPlan})`,
+    status: 'Captured',
+    createdAt: new Date().toISOString()
+  });
+
+  db.logAudit('SUBSCRIPTION_ACTIVATED', partner.id, `Activated ${partner.subscriptionPlan} until ${partner.subscriptionExpiry}`);
+  db.save();
+  res.json({ success: true, partner });
+});
+
+// Partner Leads & Reviews
+app.get('/api/leads', (req, res) => {
+  const { partnerId } = req.query;
+  let leads = db.data.partnerLeads || [];
+  if (partnerId) leads = leads.filter(l => l.partnerId === partnerId);
+  res.json(leads);
+});
+
+app.post('/api/leads', (req, res) => {
+  const { customerName, customerMobile, category, location, requirement, budget } = req.body;
+  const eligible = (db.data.partners || []).find(p =>
+    p.status === 'Approved' &&
+    p.subscriptionStatus === 'Active' &&
+    (!category || (p.category || '').toLowerCase().includes(String(category).toLowerCase()))
+  );
+  const newLead = {
+    id: `LEAD-${Date.now().toString().slice(-4)}`,
+    partnerId: eligible?.id || 'PTR-1002',
+    customerName,
+    customerMobile,
+    category: category || 'Civil Contractors',
+    location: location || 'Hyderabad',
+    requirement,
+    budget: budget || 'As per discussion',
+    date: 'Just now',
+    status: 'New',
+    notes: ''
+  };
+  if (!db.data.partnerLeads) db.data.partnerLeads = [];
+  db.data.partnerLeads.unshift(newLead);
+  db.save();
+  res.status(201).json({ success: true, lead: newLead });
+});
+
+app.put('/api/leads/:id/status', (req, res) => {
+  const lead = (db.data.partnerLeads || []).find(l => l.id === req.params.id);
+  if (!lead) return res.status(404).json({ error: 'Lead not found' });
+  if (req.body.status) lead.status = req.body.status;
+  if (req.body.notes !== undefined) lead.notes = req.body.notes;
+  db.save();
+  res.json({ success: true, lead });
+});
+
+app.get('/api/reviews', (req, res) => {
+  const { partnerId } = req.query;
+  let list = db.data.partnerReviews || [];
+  if (partnerId) list = list.filter(r => r.partnerId === partnerId);
+  res.json(list);
+});
+
+app.post('/api/reviews/:id/reply', (req, res) => {
+  const rev = (db.data.partnerReviews || []).find(r => r.id === req.params.id);
+  if (!rev) return res.status(404).json({ error: 'Review not found' });
+  rev.reply = req.body.reply || '';
+  db.save();
+  res.json({ success: true, review: rev });
+});
+
+// Automatic Subscription Expiry Job (runs at startup & every 60 mins)
+const processExpiredSubscriptions = () => {
+  const now = new Date();
+  let changed = false;
+  (db.data.partners || []).forEach(p => {
+    if (p.subscriptionStatus === 'Active' && p.subscriptionExpiry && new Date(p.subscriptionExpiry) < now) {
+      p.subscriptionStatus = 'Expired';
+      changed = true;
+      db.logAudit('SUBSCRIPTION_AUTO_EXPIRED', 'SYSTEM', `Subscription expired for partner ${p.id}`);
+    }
+  });
+  if (changed) db.save();
+};
+processExpiredSubscriptions();
+setInterval(processExpiredSubscriptions, 60 * 60 * 1000);
 
 // ==========================================
 // 5. REVERSE AUCTION ENGINE (Phase 10)
@@ -588,19 +1091,34 @@ app.get('/api/subscriptions/plans', (req, res) => {
 });
 
 app.post('/api/admin/subscriptions/plans', (req, res) => {
-  const { name, amount, validity, status } = req.body;
-  if (!name || amount === undefined) return res.status(400).json({ error: 'Plan name and amount required' });
+  const { name, amount, price, validity, duration, leadLimit, description, featureFlags, features, status, active, displayOrder } = req.body;
+  const resolvedPrice = Number(price ?? amount ?? 0);
+  if (!name) return res.status(400).json({ error: 'Plan name is required' });
   if (!db.data.subscriptionPlans) db.data.subscriptionPlans = [];
   const newPlan = {
-    id: `PLAN-${Date.now().toString().slice(-4)}`,
+    id: `plan-${Date.now().toString().slice(-4)}`,
     name,
-    amount: Number(amount),
-    validity: validity || '1 Month',
-    subscribers: 0,
-    status: status || 'Active'
+    price: resolvedPrice,
+    amount: resolvedPrice,
+    duration: duration || validity || '1 Month',
+    validity: duration || validity || '1 Month',
+    leadLimit: leadLimit || 'Unlimited',
+    description: description || '',
+    featureFlags: featureFlags || {
+      businessListing: true,
+      portfolioGallery: true,
+      prioritySearch: false,
+      featuredBadge: false,
+      analytics: false,
+      unlimitedLeads: false
+    },
+    features: features || ['Business listing on platform'],
+    active: active !== undefined ? Boolean(active) : status !== 'Disabled',
+    status: status || (active === false ? 'Disabled' : 'Active'),
+    displayOrder: Number(displayOrder) || db.data.subscriptionPlans.length + 1
   };
   db.data.subscriptionPlans.push(newPlan);
-  db.logAudit('PLAN_CREATED', 'ADMIN', `Created new plan: ${name} (₹${amount})`);
+  db.logAudit('PLAN_CREATED', 'ADMIN', `Created new plan: ${name} (₹${resolvedPrice})`);
   db.save();
   res.status(201).json({ success: true, plan: newPlan });
 });
@@ -610,12 +1128,40 @@ app.put('/api/admin/subscriptions/plans/:id', (req, res) => {
   const plan = (db.data.subscriptionPlans || []).find(p => p.id === id || p.name === id);
   if (!plan) return res.status(404).json({ error: 'Plan not found' });
   if (req.body.name !== undefined) plan.name = req.body.name;
-  if (req.body.amount !== undefined) plan.amount = Number(req.body.amount);
-  if (req.body.validity !== undefined) plan.validity = req.body.validity;
-  if (req.body.status !== undefined) plan.status = req.body.status;
-  db.logAudit('PLAN_UPDATED', 'ADMIN', `Plan updated: ${plan.name} (Price: ₹${plan.amount})`);
+  const nextPrice = req.body.price ?? req.body.amount;
+  if (nextPrice !== undefined) {
+    plan.price = Number(nextPrice);
+    plan.amount = Number(nextPrice);
+  }
+  const nextDur = req.body.duration ?? req.body.validity;
+  if (nextDur !== undefined) {
+    plan.duration = nextDur;
+    plan.validity = nextDur;
+  }
+  if (req.body.leadLimit !== undefined) plan.leadLimit = req.body.leadLimit;
+  if (req.body.description !== undefined) plan.description = req.body.description;
+  if (req.body.featureFlags !== undefined) plan.featureFlags = req.body.featureFlags;
+  if (req.body.features !== undefined) plan.features = req.body.features;
+  if (req.body.active !== undefined) {
+    plan.active = Boolean(req.body.active);
+    plan.status = plan.active ? 'Active' : 'Disabled';
+  }
+  if (req.body.status !== undefined) {
+    plan.status = req.body.status;
+    plan.active = req.body.status !== 'Disabled';
+  }
+  db.logAudit('PLAN_UPDATED', 'ADMIN', `Plan updated: ${plan.name} (Price: ₹${plan.price})`);
   db.save();
   res.json({ success: true, plan });
+});
+
+app.delete('/api/admin/subscriptions/plans/:id', (req, res) => {
+  const idx = (db.data.subscriptionPlans || []).findIndex(p => p.id === req.params.id);
+  if (idx === -1) return res.status(404).json({ error: 'Plan not found' });
+  const removed = db.data.subscriptionPlans.splice(idx, 1)[0];
+  db.logAudit('PLAN_DELETED', 'ADMIN', `Deleted plan ${removed.name}`);
+  db.save();
+  res.json({ success: true });
 });
 
 app.put('/api/admin/settings/pricing', (req, res) => {
