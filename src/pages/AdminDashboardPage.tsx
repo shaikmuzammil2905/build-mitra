@@ -39,9 +39,12 @@ import {
   Check,
   Percent,
   Clock,
-  ExternalLink
+  ExternalLink,
+  Calculator
 } from 'lucide-react';
 import { api, PartnerRecord } from '../services/api';
+import { ALL_19_CALCULATORS, EngineeringCalculator } from '../data/calculatorsData';
+import { CalculatorModal } from '../components/CalculatorModal';
 import { AreaLineChart, DonutChart, MiniSparkline } from '../components/admin/AdminCharts';
 import {
   AdminUserItem,
@@ -183,9 +186,12 @@ export const AdminDashboardPage: React.FC = () => {
   const [payTab, setPayTab] = useState<'all' | 'Subscription' | 'Calculator PDF' | '3D Model' | 'Refund'>('all');
   const [payChartTab, setPayChartTab] = useState<'Revenue' | 'Transactions'>('Revenue');
   const [paySearch, setPaySearch] = useState('');
-  const [modelTab, setModelTab] = useState<'all' | 'downloads' | 'payments' | 'settings'>('all');
+  const [modelTab, setModelTab] = useState<'all' | 'downloads' | 'payments' | 'calculator' | 'settings'>('all');
   const [modelViewMode, setModelViewMode] = useState<'3d' | 'walkthrough' | '360'>('3d');
   const [modelSearch, setModelSearch] = useState('');
+  const [modelCalcArea, setModelCalcArea] = useState<number>(2400);
+  const [modelCalcGrade, setModelCalcGrade] = useState<'Standard' | 'Premium' | 'Luxury'>('Premium');
+  const [active3DCalculator, setActive3DCalculator] = useState<EngineeringCalculator | null>(null);
   const [pdfTab, setPdfTab] = useState<'all' | 'paid' | 'free'>('all');
   const [pdfChartTab, setPdfChartTab] = useState<'Downloads' | 'Revenue'>('Downloads');
   const [pdfSearch, setPdfSearch] = useState('');
@@ -1855,6 +1861,7 @@ export const AdminDashboardPage: React.FC = () => {
                       { k: 'all', label: `All Models (${models3D.length})` },
                       { k: 'downloads', label: 'Downloads (3,721)' },
                       { k: 'payments', label: 'Payments' },
+                      { k: 'calculator', label: '3D Cost & Engineering Calculator' },
                       { k: 'settings', label: 'Pricing Settings' }
                     ] as const).map(t => (
                       <button key={t.k} onClick={() => setModelTab(t.k)} className={`px-3 py-1.5 rounded-xl text-xs font-bold ${modelTab === t.k ? 'bg-[#0E7C86] text-white' : 'bg-slate-100 text-slate-600'}`}>
@@ -1870,7 +1877,145 @@ export const AdminDashboardPage: React.FC = () => {
                   </div>
                 </div>
 
-                {modelTab === 'settings' ? (
+                {modelTab === 'calculator' ? (
+                  <div className="space-y-4 pt-1">
+                    {/* Turnkey 3D Project Cost & Material Estimator */}
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                      <div className="lg:col-span-5 bg-slate-50 rounded-2xl border border-slate-200 p-4 space-y-3 text-xs">
+                        <div className="flex items-center justify-between">
+                          <h4 className="font-black text-slate-900 text-sm flex items-center gap-1.5">
+                            <Calculator className="w-4 h-4 text-[#0E7C86]" />
+                            <span>3D Construction Cost Estimator</span>
+                          </h4>
+                          <span className="text-[10px] font-bold bg-teal-50 text-teal-700 px-2 py-0.5 rounded-full">
+                            {selectedModel.name}
+                          </span>
+                        </div>
+
+                        <div>
+                          <div className="flex justify-between font-bold text-slate-700 mb-1">
+                            <span>Built-up Area (Sq.Ft)</span>
+                            <span className="text-[#0E7C86]">{modelCalcArea.toLocaleString('en-IN')} sq.ft</span>
+                          </div>
+                          <input
+                            type="range"
+                            min={500}
+                            max={15000}
+                            step={50}
+                            value={modelCalcArea}
+                            onChange={e => setModelCalcArea(Number(e.target.value))}
+                            className="w-full accent-[#0E7C86]"
+                          />
+                          <input
+                            type="number"
+                            min={100}
+                            value={modelCalcArea}
+                            onChange={e => setModelCalcArea(Math.max(100, Number(e.target.value) || 0))}
+                            className="mt-2 w-full px-3 py-2 rounded-xl border border-slate-200 bg-white font-bold"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block font-bold text-slate-700 mb-1.5">Construction Material Grade</label>
+                          <div className="grid grid-cols-3 gap-2">
+                            {([
+                              { k: 'Standard', rate: 1500 },
+                              { k: 'Premium', rate: 1850 },
+                              { k: 'Luxury', rate: 2300 }
+                            ] as const).map(g => (
+                              <button
+                                key={g.k}
+                                type="button"
+                                onClick={() => setModelCalcGrade(g.k)}
+                                className={`p-2.5 rounded-xl border text-center transition-all ${
+                                  modelCalcGrade === g.k
+                                    ? 'bg-[#0E7C86] text-white border-[#0E7C86] shadow-xs'
+                                    : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                                }`}
+                              >
+                                <div className="font-bold">{g.k}</div>
+                                <div className="text-[10px] opacity-85">₹{g.rate}/sq.ft</div>
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        {(() => {
+                          const rate = modelCalcGrade === 'Standard' ? 1500 : modelCalcGrade === 'Luxury' ? 2300 : 1850;
+                          const total = modelCalcArea * rate;
+                          return (
+                            <div className="p-3.5 rounded-xl bg-gradient-to-r from-[#093649] to-[#0E7C86] text-white flex items-center justify-between">
+                              <div>
+                                <div className="text-[10px] text-teal-100 uppercase font-bold">Estimated Turnkey Cost</div>
+                                <div className="text-xl font-black mt-0.5">₹ {total.toLocaleString('en-IN')}</div>
+                              </div>
+                              <div className="text-right text-[11px] text-teal-100">
+                                <div>{modelCalcGrade} Spec</div>
+                                <div className="font-bold text-white">₹{rate} / sq.ft</div>
+                              </div>
+                            </div>
+                          );
+                        })()}
+                      </div>
+
+                      {/* 6-Item Civil Cost & Material Breakdown */}
+                      <div className="lg:col-span-7 bg-slate-50 rounded-2xl border border-slate-200 p-4 space-y-3 text-xs">
+                        <h4 className="font-black text-slate-900 text-sm">Civil Material & Execution Breakdown (IS 456)</h4>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                          {(() => {
+                            const rate = modelCalcGrade === 'Standard' ? 1500 : modelCalcGrade === 'Luxury' ? 2300 : 1850;
+                            const total = modelCalcArea * rate;
+                            return [
+                              { name: 'Cement & Concrete', pct: 16.4, color: 'bg-blue-500' },
+                              { name: 'Steel Reinforcement (TMT)', pct: 24.6, color: 'bg-emerald-500' },
+                              { name: 'Sand & Aggregates', pct: 12.3, color: 'bg-amber-500' },
+                              { name: 'Bricks & Masonry Blocks', pct: 10.2, color: 'bg-purple-500' },
+                              { name: 'Labour & Masonry Execution', pct: 22.5, color: 'bg-cyan-600' },
+                              { name: 'Plumbing, Electrical & Paint', pct: 14.0, color: 'bg-rose-500' }
+                            ].map(item => (
+                              <div key={item.name} className="bg-white p-3 rounded-xl border border-slate-200 space-y-1.5">
+                                <div className="flex items-center justify-between">
+                                  <span className="font-bold text-slate-800">{item.name}</span>
+                                  <span className="font-black text-slate-900">₹ {Math.round((total * item.pct) / 100).toLocaleString('en-IN')}</span>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                  <div className="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                                    <div className={`h-full ${item.color}`} style={{ width: `${item.pct * 3}%` }} />
+                                  </div>
+                                  <span className="text-[10px] font-bold text-slate-500">{item.pct}%</span>
+                                </div>
+                              </div>
+                            ));
+                          })()}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* All 19 Engineering Calculators Grid */}
+                    <div className="space-y-2.5">
+                      <div className="flex items-center justify-between">
+                        <h4 className="font-black text-slate-900 text-sm">All 19 Civil & Structural Engineering Calculators</h4>
+                        <span className="text-[11px] font-semibold text-slate-500">Click any calculator to compute BOQ & quantities</span>
+                      </div>
+                      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5 text-xs">
+                        {ALL_19_CALCULATORS.map(calc => (
+                          <button
+                            key={calc.id}
+                            type="button"
+                            onClick={() => setActive3DCalculator(calc)}
+                            className="p-3 rounded-xl border border-slate-200 bg-slate-50 hover:bg-teal-50 hover:border-teal-300 text-left transition-all flex flex-col justify-between gap-1.5"
+                          >
+                            <div className="flex items-center justify-between">
+                              <span className="text-[10px] font-black text-[#0E7C86] bg-teal-50 px-1.5 py-0.5 rounded">{calc.number}</span>
+                              <span className="text-[10px] font-semibold text-slate-400">{calc.category}</span>
+                            </div>
+                            <div className="font-bold text-slate-800 leading-snug line-clamp-2">{calc.title}</div>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                ) : modelTab === 'settings' ? (
                   <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
                     <div>
                       <div className="font-bold text-slate-800 text-sm">3D Model Generation & Download Pricing</div>
@@ -2271,6 +2416,12 @@ export const AdminDashboardPage: React.FC = () => {
           </form>
         </div>
       )}
+
+      <CalculatorModal
+        calculator={active3DCalculator}
+        onClose={() => setActive3DCalculator(null)}
+        onAddToBOQ={(items) => showToast(`Added ${items.length} BOQ items to 3D estimate`)}
+      />
     </div>
   );
 };
