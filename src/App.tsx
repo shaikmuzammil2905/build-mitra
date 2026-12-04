@@ -56,7 +56,7 @@ export const AppContent: React.FC = () => {
       {!isAdminView && <CustomerHeader />}
 
       {/* Main Routed Content - Directly Maps to image copy 14.png */}
-      <main className="flex-1">
+      <main className={!isAdminView && isAppOnlyView ? 'flex-1 pb-16 md:pb-0' : 'flex-1'}>
         <Routes>
           {/* Screen 5: Customer Home Screen */}
           <Route path="/" element={<HomePage />} />

@@ -158,7 +158,7 @@ export const CalculatorModal: React.FC<CalculatorModalProps> = ({ calculator, on
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
+    <div className="fixed inset-0 z-[70] flex items-center justify-center p-2.5 sm:p-6">
       {/* Backdrop */}
       <div 
         className="fixed inset-0 bg-slate-950/75 backdrop-blur-sm transition-opacity" 
@@ -166,24 +166,24 @@ export const CalculatorModal: React.FC<CalculatorModalProps> = ({ calculator, on
       />
 
       {/* Modal Dialog */}
-      <div className="relative bg-white rounded-3xl max-w-3xl w-full overflow-hidden shadow-2xl z-10 border border-slate-100 flex flex-col max-h-[90vh] animate-scale-in">
+      <div className="relative bg-white rounded-2xl sm:rounded-3xl max-w-3xl w-full overflow-hidden shadow-2xl z-10 border border-slate-100 flex flex-col max-h-[92dvh] animate-scale-in">
         
         {/* Header */}
-        <div className="p-6 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-md">
-              <Calculator className="w-5 h-5" />
+        <div className="p-3.5 sm:p-5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-md shrink-0">
+              <Calculator className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-mono font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-[11px] font-mono font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded">
                   Tool #{calculator.number}
                 </span>
-                <span className="text-xs text-slate-500 font-medium">
+                <span className="text-[11px] text-slate-500 font-medium truncate">
                   {calculator.isStandard}
                 </span>
               </div>
-              <h3 className="text-lg font-extrabold text-bm-navy">
+              <h3 className="text-sm sm:text-lg font-extrabold text-bm-navy truncate">
                 {calculator.title}
               </h3>
             </div>
@@ -192,14 +192,14 @@ export const CalculatorModal: React.FC<CalculatorModalProps> = ({ calculator, on
           <button
             onClick={onClose}
             aria-label="Close modal"
-            className="w-9 h-9 rounded-full bg-white hover:bg-slate-200 text-slate-700 flex items-center justify-center transition-colors shadow-sm"
+            className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white hover:bg-slate-200 text-slate-700 flex items-center justify-center transition-colors shadow-sm shrink-0"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4 sm:w-5 sm:h-5" />
           </button>
         </div>
 
         {/* Scrollable Body */}
-        <div className="p-6 sm:p-8 overflow-y-auto space-y-6">
+        <div className="p-4 sm:p-6 flex-1 min-h-0 overflow-y-auto space-y-4 sm:space-y-6">
           <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
             {calculator.description}
           </p>
@@ -303,7 +303,7 @@ export const CalculatorModal: React.FC<CalculatorModalProps> = ({ calculator, on
         </div>
 
         {/* Footer with BOQ Action & ₹20 Paid PDF Report */}
-        <div className="p-4 sm:p-6 bg-slate-50 border-t border-slate-200 space-y-3">
+        <div className="p-3.5 sm:p-5 bg-slate-50 border-t border-slate-200 shrink-0 space-y-2.5">
           {pdfSuccess && (
             <div className="p-2.5 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs rounded-xl flex items-center justify-between font-bold">
               <span>✓ {pdfSuccess}</span>
@@ -315,16 +315,16 @@ export const CalculatorModal: React.FC<CalculatorModalProps> = ({ calculator, on
             </div>
           )}
 
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
-            <div className="text-xs text-slate-500 flex items-center gap-1.5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div className="hidden sm:flex text-xs text-slate-500 items-center gap-1.5">
               <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
               <span>Adds quantity lines to project BOQ or export certified PDF</span>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
+            <div className="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
               <button
                 onClick={onClose}
-                className="px-3.5 py-2 text-xs font-bold text-slate-600 hover:text-slate-900"
+                className="px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-600 hover:text-slate-900 text-center"
               >
                 Close
               </button>
@@ -332,24 +332,24 @@ export const CalculatorModal: React.FC<CalculatorModalProps> = ({ calculator, on
               <button
                 onClick={handleDownloadPaidPdf}
                 disabled={downloadingPdf}
-                className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-600 text-slate-950 shadow-md transition-all active:scale-95 disabled:opacity-50"
+                className="inline-flex items-center justify-center gap-1 px-3 py-2.5 rounded-xl text-[11px] sm:text-xs font-bold bg-amber-500 hover:bg-amber-600 text-slate-950 shadow-md transition-all active:scale-95 disabled:opacity-50"
               >
                 {downloadingPdf ? (
                   <>
-                    <Loader2 className="w-4 h-4 animate-spin text-slate-900" />
-                    <span>Processing...</span>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-slate-900" />
+                    <span>Wait...</span>
                   </>
                 ) : (
                   <>
-                    <Download className="w-4 h-4 text-slate-900" />
-                    <span>Detailed PDF (₹20)</span>
+                    <Download className="w-3.5 h-3.5 text-slate-900 shrink-0" />
+                    <span className="truncate">PDF (₹20)</span>
                   </>
                 )}
               </button>
 
               <button
                 onClick={handleAddBOQ}
-                className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold shadow-md transition-all ${
+                className={`inline-flex items-center justify-center gap-1 px-3 py-2.5 rounded-xl text-[11px] sm:text-xs font-bold shadow-md transition-all ${
                   added 
                     ? 'bg-emerald-600 text-white' 
                     : 'bg-blue-600 hover:bg-blue-700 text-white active:scale-95'
@@ -357,13 +357,13 @@ export const CalculatorModal: React.FC<CalculatorModalProps> = ({ calculator, on
               >
                 {added ? (
                   <>
-                    <Check className="w-4 h-4" />
-                    <span>Added to BOQ!</span>
+                    <Check className="w-3.5 h-3.5 shrink-0" />
+                    <span>Added!</span>
                   </>
                 ) : (
                   <>
-                    <Plus className="w-4 h-4" />
-                    <span>Add to BOQ</span>
+                    <Plus className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">Add BOQ</span>
                   </>
                 )}
               </button>
