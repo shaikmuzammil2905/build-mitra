@@ -39,6 +39,7 @@ export const AppContent: React.FC = () => {
   const location = useLocation();
 
   const isAdminView = location.pathname.startsWith('/admin');
+  const isStandalonePortal = isAdminView || location.pathname.startsWith('/partner/dashboard');
 
   // Hide large footer on pure app screens to preserve app experience
   const isAppOnlyView = [
@@ -52,11 +53,11 @@ export const AppContent: React.FC = () => {
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-800 font-sans antialiased selection:bg-blue-500 selection:text-white">
       
-      {/* Universal Top Customer App Header (Hidden on Admin Panel for standalone dedicated command center) */}
-      {!isAdminView && <CustomerHeader />}
+      {/* Universal Top Customer App Header (Hidden on Admin & Partner Portals for standalone experience) */}
+      {!isStandalonePortal && <CustomerHeader />}
 
       {/* Main Routed Content - Directly Maps to image copy 14.png */}
-      <main className={!isAdminView && isAppOnlyView ? 'flex-1 pb-16 md:pb-0' : 'flex-1'}>
+      <main className={!isStandalonePortal && isAppOnlyView ? 'flex-1 pb-16 md:pb-0' : 'flex-1'}>
         <Routes>
           {/* Screen 5: Customer Home Screen */}
           <Route path="/" element={<HomePage />} />
@@ -122,8 +123,8 @@ export const AppContent: React.FC = () => {
       {/* Footer on desktop & informative views */}
       {!isAppOnlyView && <Footer />}
 
-      {/* Mobile App Bottom Navigation Bar (Hidden on Admin) */}
-      {!isAdminView && <BottomNav />}
+      {/* Mobile App Bottom Navigation Bar (Hidden on Admin & Partner Portals) */}
+      {!isStandalonePortal && <BottomNav />}
 
       {/* Global Customer Auth Modal (Screens 1, 2, 3: Welcome, Mobile/Email Login, 6-digit OTP) */}
       <AuthModal />

@@ -646,12 +646,12 @@ export const AdminDashboardPage: React.FC = () => {
         )}
 
         {/* Right Scrollable Main Area */}
-        <main ref={mainRef} className="flex-1 overflow-y-auto p-3.5 sm:p-5 lg:p-6 pb-24 md:pb-8">
+        <main ref={mainRef} className="flex-1 overflow-y-auto p-2.5 sm:p-4 lg:p-5 pb-20 md:pb-6">
           {/* ================================================================= */}
           {/* 1. DASHBOARD (image copy 32.png) */}
           {/* ================================================================= */}
           {activeSection === 'dashboard' && (
-            <div className="max-w-[1400px] mx-auto space-y-4">
+            <div className="max-w-[1400px] mx-auto space-y-3">
               {/* Header + Date Filters */}
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
@@ -1001,7 +1001,7 @@ export const AdminDashboardPage: React.FC = () => {
           {/* 2. USERS MANAGEMENT (image copy 38.png + image copy 39.png + SOW) */}
           {/* ================================================================= */}
           {activeSection === 'users' && (
-            <div className="max-w-[1400px] mx-auto space-y-4">
+            <div className="max-w-[1400px] mx-auto space-y-3">
               {/* Header + Date Filter */}
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
@@ -1313,7 +1313,7 @@ export const AdminDashboardPage: React.FC = () => {
           {/* 3. SUBSCRIPTIONS (image copy 37.png) */}
           {/* ================================================================= */}
           {activeSection === 'subscriptions' && (
-            <div className="max-w-[1400px] mx-auto space-y-4">
+            <div className="max-w-[1400px] mx-auto space-y-3">
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <div className="w-9 h-9 rounded-xl bg-teal-50 border border-teal-200 text-teal-700 flex items-center justify-center shrink-0">
@@ -1547,7 +1547,7 @@ export const AdminDashboardPage: React.FC = () => {
           {/* 4. PAYMENTS (image copy 35.png) */}
           {/* ================================================================= */}
           {activeSection === 'payments' && (
-            <div className="max-w-[1400px] mx-auto space-y-4">
+            <div className="max-w-[1400px] mx-auto space-y-3">
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <div className="w-9 h-9 rounded-xl bg-teal-50 border border-teal-200 text-teal-700 flex items-center justify-center shrink-0">
@@ -1730,7 +1730,7 @@ export const AdminDashboardPage: React.FC = () => {
           {/* 5. 3D MODELS (image copy 36.png) */}
           {/* ================================================================= */}
           {activeSection === '3d_models' && (
-            <div className="max-w-[1400px] mx-auto space-y-4">
+            <div className="max-w-[1400px] mx-auto space-y-3">
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <div className="w-9 h-9 rounded-xl bg-teal-50 border border-teal-200 text-teal-700 flex items-center justify-center shrink-0">
@@ -2224,7 +2224,7 @@ export const AdminDashboardPage: React.FC = () => {
           {/* 6. CALCULATOR PDFs (image copy 34.png) */}
           {/* ================================================================= */}
           {activeSection === 'calculator_pdfs' && (
-            <div className="max-w-[1400px] mx-auto space-y-4">
+            <div className="max-w-[1400px] mx-auto space-y-3">
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <div className="w-9 h-9 rounded-xl bg-teal-50 border border-teal-200 text-teal-700 flex items-center justify-center shrink-0">

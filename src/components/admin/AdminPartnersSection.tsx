@@ -260,7 +260,7 @@ export const AdminPartnersSection: React.FC<AdminPartnersSectionProps> = ({
   };
 
   return (
-    <div className="max-w-[1400px] mx-auto space-y-4">
+    <div className="max-w-[1400px] mx-auto space-y-3">
       {/* Header Section (image copy 40.png) */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
