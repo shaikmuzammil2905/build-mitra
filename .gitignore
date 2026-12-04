@@ -29,6 +29,7 @@ dist-ssr
 *.pem
 *.key
 *.csv
+client_secret_*.json
 server/.env
 server/uploads
 server/data
