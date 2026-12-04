@@ -133,20 +133,58 @@ export const AuthModal: React.FC = () => {
     }
   };
 
+  const GOOGLE_CLIENT_ID =
+    ((import.meta as any).env && (import.meta as any).env.VITE_GOOGLE_CLIENT_ID) ||
+    '689417988967-3miocfa4oh2bhp67hhfttp3v65p3skb2.apps.googleusercontent.com';
+
   const handleGoogleContinue = async () => {
-    const googleEmail = emailInput.trim() && emailInput.includes('@') ? emailInput.trim() : 'partner.google@gmail.com';
-    setLoading(true);
     setStatusMsg(null);
-    try {
-      const res = await api.loginWithGoogle(googleEmail, googleEmail.split('@')[0], selectedRole);
-      loginUser(res.user?.phone || '+91 98765 43210', res.user?.name || 'Google Partner');
-      if (selectedRole === 'partner') navigate('/partner/dashboard');
-    } catch {
-      loginUser('+91 98765 43210', googleEmail.split('@')[0]);
-      if (selectedRole === 'partner') navigate('/partner/dashboard');
-    } finally {
-      setLoading(false);
+    const googleObj = (window as any).google;
+
+    if (googleObj?.accounts?.oauth2) {
+      setLoading(true);
+      try {
+        const tokenClient = googleObj.accounts.oauth2.initTokenClient({
+          client_id: GOOGLE_CLIENT_ID,
+          scope: 'email profile openid',
+          callback: async (tokenResponse: any) => {
+            if (!tokenResponse?.access_token) {
+              setStatusMsg({ type: 'error', text: 'Google sign-in was cancelled.' });
+              setLoading(false);
+              return;
+            }
+            try {
+              const userInfoRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+                headers: { Authorization: `Bearer ${tokenResponse.access_token}` }
+              });
+              const profile = await userInfoRes.json();
+              const gEmail = profile.email || 'google.user@gmail.com';
+              const gName = profile.name || gEmail.split('@')[0];
+
+              const res = await api.loginWithGoogle(gEmail, gName, selectedRole);
+              loginUser(res.user?.phone || '+91 98765 43210', res.user?.name || gName);
+              if (selectedRole === 'partner') navigate('/partner/dashboard');
+            } catch (err: any) {
+              setStatusMsg({ type: 'error', text: err.message || 'Google login failed' });
+            } finally {
+              setLoading(false);
+            }
+          },
+          error_callback: () => {
+            setStatusMsg({ type: 'error', text: 'Google sign-in popup blocked or closed.' });
+            setLoading(false);
+          }
+        });
+        tokenClient.requestAccessToken();
+        return;
+      } catch (err: any) {
+        setStatusMsg({ type: 'error', text: err.message || 'Google SDK initialization error' });
+        setLoading(false);
+        return;
+      }
     }
+
+    setStatusMsg({ type: 'error', text: 'Google Sign-In script is still loading. Please try again in a second.' });
   };
 
   const handleDigitChange = (index: number, val: string) => {
