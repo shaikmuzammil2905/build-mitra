@@ -236,18 +236,12 @@ export default function PartnerRegistrationPage() {
             <ArrowLeft className="w-4 h-4" />
           </button>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center">
             <img
               src="/assets/logo.png"
               alt="BuildMitra"
               className="h-7 w-auto object-contain"
-              onError={(e) => {
-                (e.currentTarget as HTMLImageElement).style.display = 'none';
-              }}
             />
-            <span className="font-extrabold text-base tracking-tight text-[#1E3A8A]">
-              BUILD<span className="text-[#EF4444]">MITRA</span>
-            </span>
           </div>
 
           <span className="px-2.5 py-1 rounded-full bg-blue-50 text-[#2563EB] text-[11px] font-bold border border-blue-100">

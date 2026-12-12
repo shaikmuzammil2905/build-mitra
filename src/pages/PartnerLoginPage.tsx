@@ -95,23 +95,14 @@ export default function PartnerLoginPage() {
           <button
             type="button"
             onClick={() => navigate('/')}
-            className="flex items-center gap-2 focus:outline-none"
+            className="flex items-center focus:outline-none"
           >
             <img
               src="/assets/logo.png"
               alt="BuildMitra"
               className="h-8 w-auto object-contain"
-              onError={(e) => {
-                (e.currentTarget as HTMLImageElement).style.display = 'none';
-              }}
             />
-            <span className="font-extrabold text-lg tracking-tight text-[#1E3A8A]">
-              BUILD<span className="text-[#EF4444]">MITRA</span>
-            </span>
           </button>
-          <span className="px-3 py-1 rounded-full bg-blue-50 text-[#2563EB] text-xs font-semibold border border-blue-100">
-            Partner App
-          </span>
         </div>
 
         {view === 'login' && (

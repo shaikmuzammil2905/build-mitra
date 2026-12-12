@@ -303,18 +303,8 @@ export default function PartnerDashboardPage() {
               src="/assets/logo.png"
               alt="BuildMitra"
               className="h-8 w-auto object-contain"
-              onError={(e) => {
-                (e.currentTarget as HTMLImageElement).style.display = 'none';
-              }}
             />
-            <div>
-              <div className="flex items-center gap-1.5">
-                <span className="font-extrabold text-base tracking-tight text-[#1E3A8A]">
-                  BUILD<span className="text-[#EF4444]">MITRA</span>
-                </span>
-              </div>
-              <p className="text-[11px] font-semibold text-slate-500 -mt-0.5">Partner Dashboard</p>
-            </div>
+            <p className="text-[11px] font-semibold text-slate-500">Partner Dashboard</p>
           </div>
 
           <div className="flex items-center gap-2.5">

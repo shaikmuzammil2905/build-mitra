@@ -128,8 +128,8 @@ export const AppContent: React.FC = () => {
         </Routes>
       </main>
 
-      {/* Footer on desktop & informative views */}
-      {!isAppOnlyView && <Footer />}
+      {/* Footer on desktop & informative views (Hidden on Admin & Partner Portals) */}
+      {!isStandalonePortal && !isAppOnlyView && <Footer />}
 
       {/* Mobile App Bottom Navigation Bar (Hidden on Admin & Partner Portals) */}
       {!isStandalonePortal && <BottomNav />}
