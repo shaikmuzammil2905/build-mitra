@@ -1,625 +1,1133 @@
-import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
-import { useApp } from '../context/AppContext';
-import { api } from '../services/api';
+import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
-  Home,
-  FileText,
-  Layers,
-  Crown,
-  User,
   Bell,
-  Phone,
-  MessageCircle,
-  Plus,
-  Edit3,
-  Trash2,
+  Briefcase,
   CheckCircle2,
-  Star,
-  BarChart3,
-  Wallet,
+  Crown,
+  Edit3,
+  Eye,
+  Home,
+  LogOut,
+  MessageCircle,
+  Phone,
+  Plus,
   ShieldCheck,
-  LifeBuoy,
-  Settings,
-  ChevronRight,
-  MapPin,
+  Sparkles,
+  Trash2,
+  User,
+  Users,
   Wrench,
-  Image as ImageIcon,
-  Menu
+  ArrowRight,
+  MapPin,
+  X,
 } from 'lucide-react';
+import { api } from '../services/api';
+import { useApp } from '../context/AppContext';
 
-type PartnerTabKey =
-  | 'home'
-  | 'leads'
-  | 'services'
-  | 'plans'
-  | 'profile'
-  | 'portfolio'
-  | 'reviews'
-  | 'earnings'
-  | 'analytics'
-  | 'support';
+type TabKey = 'home' | 'leads' | 'services' | 'subscription' | 'profile';
 
-export const PartnerDashboardPage: React.FC = () => {
-  const { partner, togglePartnerOnline } = useApp();
-  const [activeTab, setActiveTab] = useState<PartnerTabKey>('home');
-  const [leadFilter, setLeadFilter] = useState<'New' | 'Contacted' | 'Converted' | 'Closed'>('New');
-  const [serviceFilter, setServiceFilter] = useState<string>('All');
-  const [couponCode, setCouponCode] = useState('');
-  const [appliedDiscount, setAppliedDiscount] = useState(0);
-  const [selectedPlanId, setSelectedPlanId] = useState('plan-premium');
-  const [toast, setToast] = useState<string | null>(null);
-  const [menuOpen, setMenuOpen] = useState(false);
+interface ServiceItem {
+  id: string;
+  name: string;
+  price: string;
+  unit: string;
+  area: string;
+  active: boolean;
+}
 
-  const [plans, setPlans] = useState<any[]>([
-    { id: 'plan-basic', name: 'Basic', price: 799, duration: '1 Month', features: ['Platform Listing', 'Limited Leads', 'Basic Profile'] },
-    { id: 'plan-standard', name: 'Standard', price: 1999, duration: '3 Months', features: ['More Leads', 'Portfolio Gallery', 'Priority in Search'] },
-    { id: 'plan-premium', name: 'Premium', price: 5999, duration: '12 Months', features: ['Unlimited Leads', 'Featured Badge', 'Top Placement', 'Analytics'] }
-  ]);
+interface LeadItem {
+  id: string;
+  customerName: string;
+  customerPhone: string;
+  requirement: string;
+  location: string;
+  date: string;
+  status: 'New' | 'Contacted' | 'Converted' | 'Closed';
+  source: 'Call' | 'WhatsApp' | 'Enquiry';
+}
 
-  const [leads, setLeads] = useState<any[]>([
-    { id: 'LEAD-901', customerName: 'Vikram Reddy', customerMobile: '+91 98480 22331', requirement: 'House Construction (G+1) - 1800 Sq.ft', location: 'Miyapur, Hyderabad', budget: 'As per discussion', date: 'Today, 10:24 AM', status: 'New' },
-    { id: 'LEAD-902', customerName: 'Sneha Varma', customerMobile: '+91 99123 44556', requirement: 'Home Interior Work (Living + Kitchen)', location: 'Kukatpally, Hyderabad', budget: '₹5L – ₹8L', date: 'Today, 09:40 AM', status: 'New' },
-    { id: 'LEAD-903', customerName: 'Arjun Menon', customerMobile: '+91 98850 77889', requirement: '3-Phase Panel & Smart Automation', location: 'Jubilee Hills, Hyderabad', budget: '₹1.2L', date: 'Yesterday, 04:15 PM', status: 'Contacted' }
-  ]);
+interface PlanCard {
+  id: string;
+  name: string;
+  price: number;
+  duration: string;
+  popular?: boolean;
+  features: string[];
+}
 
-  const [myServices, setMyServices] = useState<any[]>([
-    { id: 'SRV-P1', name: 'Building Construction', category: 'Contractor', price: '1,850', unit: 'Sq.Ft', area: 'Hyderabad, Rangareddy', active: true, image: '/assets/building_construction_site.jpg' },
-    { id: 'SRV-P2', name: 'Plumbing Work', category: 'Plumber', price: '499', unit: 'Visit', area: 'Hyderabad (Within 30 km)', active: true, image: '/assets/cat_plumbing.jpg' }
-  ]);
+const DEFAULT_PLANS: PlanCard[] = [
+  {
+    id: 'basic',
+    name: 'Basic',
+    price: 999,
+    duration: 'Year',
+    features: ['Business listing', 'Up to 30 leads/yr', 'Basic profile card'],
+  },
+  {
+    id: 'business_plus',
+    name: 'Business Plus',
+    price: 1999,
+    duration: 'Year',
+    popular: true,
+    features: ['Priority search rank', 'Portfolio gallery', 'Up to 150 leads/yr', 'Verified badge'],
+  },
+  {
+    id: 'enterprise',
+    name: 'Enterprise',
+    price: 3999,
+    duration: 'Year',
+    features: ['Unlimited leads', 'Featured top slot', 'Full analytics', 'Dedicated support'],
+  },
+];
 
-  const [reviews, setReviews] = useState<any[]>([
-    { id: 'REV-1', customerName: 'Kiran Rao', rating: 5, comment: 'Excellent structural quality and timely milestone delivery!', reply: 'Thank you Kiran!', date: '28 Nov 2026' },
-    { id: 'REV-2', customerName: 'Meera Nair', rating: 4.8, comment: 'Very transparent BOQ and clean site supervision.', reply: '', date: '22 Nov 2026' }
-  ]);
+const INITIAL_SERVICES: ServiceItem[] = [
+  { id: 's1', name: 'Interior Painting', price: '₹18', unit: 'sq.ft', area: 'Hyderabad', active: true },
+  { id: 's2', name: 'Exterior Waterproofing', price: '₹32', unit: 'sq.ft', area: 'Hyderabad', active: true },
+  { id: 's3', name: 'Civil Masonry & Plaster', price: '₹45', unit: 'sq.ft', area: 'Gachibowli', active: true },
+];
 
-  const [addServiceOpen, setAddServiceOpen] = useState(false);
-  const [newSvc, setNewSvc] = useState({ name: '', category: 'Construction', price: '', unit: 'Sq.Ft', area: 'Hyderabad' });
+const INITIAL_LEADS: LeadItem[] = [
+  {
+    id: 'l1',
+    customerName: 'Vikram Reddy',
+    customerPhone: '+91 98490 11223',
+    requirement: '3BHK Interior Painting & Texture',
+    location: 'Madhapur, Hyderabad',
+    date: 'Today, 10:40 AM',
+    status: 'New',
+    source: 'WhatsApp',
+  },
+  {
+    id: 'l2',
+    customerName: 'Ananya Sharma',
+    customerPhone: '+91 97012 44556',
+    requirement: 'Terrace Waterproofing (1800 sq.ft)',
+    location: 'Jubilee Hills, Hyderabad',
+    date: 'Yesterday',
+    status: 'Contacted',
+    source: 'Call',
+  },
+  {
+    id: 'l3',
+    customerName: 'Suresh Nair',
+    customerPhone: '+91 99850 77889',
+    requirement: 'Villa Exterior Repainting',
+    location: 'Kondapur, Hyderabad',
+    date: '2 days ago',
+    status: 'Converted',
+    source: 'Enquiry',
+  },
+];
+
+export default function PartnerDashboardPage() {
+  const navigate = useNavigate();
+  const { partner, notifications, markNotificationRead } = useApp();
+
+  const savedOnboarding = (() => {
+    try {
+      const raw = localStorage.getItem('bm_partner_onboarding');
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  })();
+
+  const [activeTab, setActiveTab] = useState<TabKey>('home');
+  const [showNotifications, setShowNotifications] = useState(false);
+  const [showAddServiceModal, setShowAddServiceModal] = useState(false);
+  const [editingPhoneModal, setEditingPhoneModal] = useState<'call' | 'whatsapp' | null>(null);
+  const [tempNumber, setTempNumber] = useState('');
+
+  // Business Profile state
+  const [businessName, setBusinessName] = useState(
+    savedOnboarding?.businessName || partner?.name || 'Sri Sai Painting & Civil Works'
+  );
+  const [ownerName, setOwnerName] = useState(savedOnboarding?.fullName || 'Ramesh Kumar');
+  const [category, setCategory] = useState(
+    savedOnboarding?.category || partner?.serviceCategory || 'Painting & Civil Works'
+  );
+  const [city, setCity] = useState(savedOnboarding?.city || 'Hyderabad');
+  const [phone, setPhone] = useState(savedOnboarding?.phone || partner?.phone || '+91 98765 43210');
+  const [whatsapp, setWhatsapp] = useState(savedOnboarding?.whatsapp || '+91 98765 43210');
+  const [email, setEmail] = useState(savedOnboarding?.email || partner?.email || 'srisai.works@gmail.com');
+  const [profileSavedMsg, setProfileSavedMsg] = useState('');
+
+  // Services
+  const [services, setServices] = useState<ServiceItem[]>(() => {
+    if (Array.isArray(savedOnboarding?.services) && savedOnboarding.services.length > 0) {
+      return savedOnboarding.services.map((name: string, i: number) => ({
+        id: `onb-${i}`,
+        name,
+        price: '₹25',
+        unit: 'sq.ft',
+        area: savedOnboarding.city || 'Hyderabad',
+        active: true,
+      }));
+    }
+    return INITIAL_SERVICES;
+  });
+  const [newSvcName, setNewSvcName] = useState('');
+  const [newSvcPrice, setNewSvcPrice] = useState('₹25');
+  const [newSvcUnit, setNewSvcUnit] = useState('sq.ft');
+
+  // Leads
+  const [leads, setLeads] = useState<LeadItem[]>(INITIAL_LEADS);
+  const [leadFilter, setLeadFilter] = useState<'All' | LeadItem['status']>('All');
+
+  // Plans & Subscription
+  const [plans, setPlans] = useState<PlanCard[]>(DEFAULT_PLANS);
+  const [activePlanId, setActivePlanId] = useState('business_plus');
+  const [subFeedback, setSubFeedback] = useState('');
 
   useEffect(() => {
-    api.getSubscriptionPlans().then(pl => {
-      if (Array.isArray(pl) && pl.length) setPlans(pl.filter((p: any) => p.active !== false));
-    }).catch(() => {});
-    api.getLeads().then(l => {
-      if (Array.isArray(l) && l.length) setLeads(l);
-    }).catch(() => {});
-    api.getReviews().then(r => {
-      if (Array.isArray(r) && r.length) setReviews(r);
-    }).catch(() => {});
-  }, []);
+    api
+      .getLeads(partner?.id)
+      .then((res) => {
+        if (Array.isArray(res) && res.length > 0) {
+          setLeads(
+            res.map((l: any) => ({
+              id: l.id,
+              customerName: l.customerName || 'Customer',
+              customerPhone: l.customerPhone || '+91 98000 00000',
+              requirement: l.requirement || l.serviceName || 'Service Enquiry',
+              location: l.location || 'Hyderabad',
+              date: l.createdAt ? new Date(l.createdAt).toLocaleDateString() : 'Recent',
+              status: l.status || 'New',
+              source: 'Enquiry',
+            }))
+          );
+        }
+      })
+      .catch(() => {});
 
-  const showToast = (msg: string) => {
-    setToast(msg);
-    setTimeout(() => setToast(null), 3500);
+    api
+      .getSubscriptionPlans()
+      .then((res) => {
+        if (Array.isArray(res) && res.length >= 3) {
+          setPlans(
+            res.slice(0, 3).map((p: any, i: number) => ({
+              id: p.id || `plan-${i}`,
+              name: p.name,
+              price: Number(p.price) || 999,
+              duration: p.duration || 'Year',
+              popular: i === 1,
+              features: Array.isArray(p.features) ? p.features : ['Verified Partner Listing'],
+            }))
+          );
+        }
+      })
+      .catch(() => {});
+  }, [partner?.id]);
+
+  const unreadCount = notifications?.filter((n) => !n.read).length || 3;
+  const activePlan = plans.find((p) => p.id === activePlanId) || plans[1];
+
+  const handleAddService = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newSvcName.trim()) return;
+    setServices((prev) => [
+      ...prev,
+      {
+        id: `svc-${Date.now()}`,
+        name: newSvcName.trim(),
+        price: newSvcPrice || '₹25',
+        unit: newSvcUnit || 'sq.ft',
+        area: city,
+        active: true,
+      },
+    ]);
+    setNewSvcName('');
+    setShowAddServiceModal(false);
   };
 
-  const handleUpdateLeadStatus = async (leadId: string, nextStatus: string) => {
-    setLeads(prev => prev.map(l => (l.id === leadId ? { ...l, status: nextStatus } : l)));
-    showToast(`Lead marked as ${nextStatus}`);
-    try { await api.updateLeadStatus(leadId, nextStatus); } catch {}
+  const handleDeleteService = (id: string) => {
+    setServices((prev) => prev.filter((s) => s.id !== id));
   };
 
-  const handleApplyCoupon = () => {
-    if (couponCode.trim().toUpperCase() === 'MITRA20') {
-      setAppliedDiscount(20);
-      showToast('Coupon MITRA20 applied (20% OFF)!');
-    } else if (couponCode.trim().toUpperCase() === 'PARTNER10') {
-      setAppliedDiscount(10);
-      showToast('Coupon PARTNER10 applied (10% OFF)!');
-    } else {
-      setAppliedDiscount(0);
-      showToast('Invalid coupon code. Try MITRA20');
+  const handleLeadStatusChange = async (leadId: string, nextStatus: LeadItem['status']) => {
+    setLeads((prev) => prev.map((l) => (l.id === leadId ? { ...l, status: nextStatus } : l)));
+    try {
+      await api.updateLeadStatus(leadId, nextStatus);
+    } catch {
+      // Local state already updated
     }
   };
 
-  const handleUpgradePlan = () => {
-    const plan = plans.find(p => p.id === selectedPlanId) || plans[2];
-    const basePrice = Number(plan.price ?? plan.amount ?? 1999);
-    const finalPrice = Math.round(basePrice * (1 - appliedDiscount / 100));
-    showToast(`Initiating Razorpay checkout for ${plan.name} (₹ ${finalPrice.toLocaleString('en-IN')})...`);
+  const handleSelectPlan = async (plan: PlanCard) => {
+    setSubFeedback('');
+    try {
+      await api.createPartnerSubOrder(partner?.id || 'partner-1', plan.id);
+    } catch {
+      // Fallback for offline preview
+    }
+    setActivePlanId(plan.id);
+    setSubFeedback(`Active plan updated to ${plan.name} (₹${plan.price.toLocaleString('en-IN')}/${plan.duration}).`);
   };
 
-  const filteredLeads = leads.filter(l => l.status === leadFilter);
-  const filteredServices = myServices.filter(s => serviceFilter === 'All' || s.category.toLowerCase().includes(serviceFilter.toLowerCase()));
+  const handleSavePhone = () => {
+    if (!tempNumber.trim()) return;
+    if (editingPhoneModal === 'call') setPhone(tempNumber.trim());
+    if (editingPhoneModal === 'whatsapp') setWhatsapp(tempNumber.trim());
+    setEditingPhoneModal(null);
+  };
+
+  const handleSaveProfile = (e: React.FormEvent) => {
+    e.preventDefault();
+    localStorage.setItem(
+      'bm_partner_onboarding',
+      JSON.stringify({
+        fullName: ownerName,
+        businessName,
+        category,
+        city,
+        phone,
+        whatsapp,
+        email,
+        services: services.map((s) => s.name),
+      })
+    );
+    setProfileSavedMsg('Partner profile updated successfully!');
+    setTimeout(() => setProfileSavedMsg(''), 3000);
+  };
+
+  const filteredLeads = leadFilter === 'All' ? leads : leads.filter((l) => l.status === leadFilter);
 
   return (
-    <div className="min-h-screen bg-[#F4F7FA] pb-20">
-      <div className="max-w-3xl mx-auto bg-[#F4F7FA]">
-        {/* Top Clean BuildMitra App Header (image copy 41.png) */}
-        <header className="bg-white border-b border-slate-200 px-3.5 py-2.5 sticky top-0 z-30 flex items-center justify-between">
+    <div className="min-h-screen bg-[#F3F5F9] pb-24">
+      {/* Top Partner App Header */}
+      <header className="sticky top-0 z-30 bg-white border-b border-slate-200/80 shadow-xs">
+        <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <button
-              onClick={() => setMenuOpen(true)}
-              aria-label="Open partner menu"
-              className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-700"
-            >
-              <Menu className="w-5 h-5" />
-            </button>
-            <img src="/assets/logo.png" alt="BuildMitra" className="h-7 object-contain" />
-          </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              onClick={togglePartnerOnline}
-              className={`px-2.5 py-1 rounded-full text-[11px] font-bold flex items-center gap-1.5 border ${
-                partner.isOnline ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-600 border-slate-200'
-              }`}
-            >
-              <span className={`w-2 h-2 rounded-full ${partner.isOnline ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'}`} />
-              <span>{partner.isOnline ? 'Online' : 'Offline'}</span>
-            </button>
-            <button onClick={() => setActiveTab('support')} className="relative p-1.5 rounded-full bg-slate-100 text-slate-700">
-              <Bell className="w-4 h-4" />
-              <span className="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center">3</span>
-            </button>
-            <button onClick={() => setActiveTab('profile')} className="w-8 h-8 rounded-full bg-[#0B4EA2] text-white font-bold text-xs flex items-center justify-center">
-              {(partner.name || 'RS').slice(0, 2).toUpperCase()}
-            </button>
-          </div>
-        </header>
-
-        {/* Partner Slide-Out Navigation Drawer */}
-        {menuOpen && (
-          <div className="fixed inset-0 z-50 flex">
-            <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs" onClick={() => setMenuOpen(false)} />
-            <aside className="relative w-64 max-w-[80vw] bg-white h-full shadow-2xl z-10 flex flex-col">
-              <div className="p-4 border-b border-slate-200 flex items-center justify-between">
-                <img src="/assets/logo.png" alt="BuildMitra" className="h-7 object-contain" />
-                <button onClick={() => setMenuOpen(false)} className="px-2 py-1 rounded-lg bg-slate-100 text-xs font-bold text-slate-700">✕</button>
+            <img
+              src="/assets/logo.png"
+              alt="BuildMitra"
+              className="h-8 w-auto object-contain"
+              onError={(e) => {
+                (e.currentTarget as HTMLImageElement).style.display = 'none';
+              }}
+            />
+            <div>
+              <div className="flex items-center gap-1.5">
+                <span className="font-extrabold text-base tracking-tight text-[#1E3A8A]">
+                  BUILD<span className="text-[#EF4444]">MITRA</span>
+                </span>
               </div>
-              <nav className="flex-1 p-3 space-y-1 overflow-y-auto text-xs font-bold">
-                {[
-                  { key: 'home', label: 'Home / Overview', icon: Home },
-                  { key: 'leads', label: 'Leads', icon: FileText },
-                  { key: 'services', label: 'My Services', icon: Wrench },
-                  { key: 'portfolio', label: 'Portfolio', icon: ImageIcon },
-                  { key: 'profile', label: 'Profile & KYC', icon: ShieldCheck },
-                  { key: 'plans', label: 'Subscription Plans', icon: Crown },
-                  { key: 'reviews', label: 'Reviews & Ratings', icon: Star },
-                  { key: 'earnings', label: 'Earnings & Payments', icon: Wallet },
-                  { key: 'analytics', label: 'Analytics', icon: BarChart3 },
-                  { key: 'support', label: 'Notifications & Support', icon: LifeBuoy }
-                ].map(item => {
-                  const Icon = item.icon;
-                  return (
-                    <button
-                      key={item.key}
-                      onClick={() => { setActiveTab(item.key as PartnerTabKey); setMenuOpen(false); }}
-                      className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left transition-colors ${
-                        activeTab === item.key ? 'bg-[#0B4EA2] text-white' : 'text-slate-700 hover:bg-slate-100'
-                      }`}
-                    >
-                      <Icon className="w-4 h-4 shrink-0" />
-                      <span>{item.label}</span>
-                    </button>
-                  );
-                })}
-              </nav>
-              <div className="p-3 border-t border-slate-200">
-                <Link to="/" className="w-full py-2 rounded-xl bg-slate-100 text-slate-800 text-xs font-bold flex items-center justify-center">
-                  Back to Main Website
-                </Link>
-              </div>
-            </aside>
+              <p className="text-[11px] font-semibold text-slate-500 -mt-0.5">Partner Dashboard</p>
+            </div>
           </div>
-        )}
 
-        {toast && (
-          <div className="mx-3 mt-2.5 p-2.5 rounded-xl bg-[#093649] text-white text-xs font-bold flex items-center gap-2 shadow-md">
-            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-            <span>{toast}</span>
-          </div>
-        )}
-
-        <div className="p-3 space-y-2.5">
-          {/* SCREEN 1: HOME / OVERVIEW */}
-          {activeTab === 'home' && (
-            <>
-              {/* Greeting Banner */}
-              <div className="bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between shadow-2xs">
-                <div className="flex items-center gap-3">
-                  <img src="/assets/admin_partner_banner.jpg" alt={partner.name} className="w-12 h-12 rounded-full object-cover border-2 border-emerald-500" />
-                  <div>
-                    <h2 className="text-base font-black text-slate-900">Hi, {partner.name || 'Rajesh Sharma'} 👋</h2>
-                    <div className="flex items-center gap-1.5 text-xs text-slate-500">
-                      <span>RS Constructions</span>
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                    </div>
-                  </div>
-                </div>
-                <Link to="/admin?section=partners" className="text-[11px] font-bold text-[#0B4EA2] bg-sky-50 px-2.5 py-1 rounded-lg">
-                  Admin View
-                </Link>
-              </div>
-
-              {/* Active Plan Green Card */}
-              <div
-                onClick={() => setActiveTab('plans')}
-                className="rounded-2xl bg-gradient-to-r from-[#15803D] to-[#22C55E] text-white p-4 shadow-sm flex items-center justify-between cursor-pointer"
+          <div className="flex items-center gap-2.5">
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setShowNotifications(!showNotifications)}
+                className="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-700 relative transition"
+                aria-label="Notifications"
               >
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center">
-                    <Crown className="w-5 h-5 text-amber-300" />
+                <Bell className="w-4 h-4" />
+                <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#EF4444] text-white text-[10px] font-bold flex items-center justify-center">
+                  {unreadCount}
+                </span>
+              </button>
+
+              {showNotifications && (
+                <div className="absolute right-0 mt-2 w-72 bg-white rounded-2xl shadow-xl border border-slate-200 p-3 z-50 space-y-2">
+                  <div className="flex items-center justify-between pb-1.5 border-b border-slate-100">
+                    <span className="text-xs font-extrabold text-slate-900">Notifications</span>
+                    <button
+                      type="button"
+                      onClick={() => setShowNotifications(false)}
+                      className="text-slate-400 hover:text-slate-700"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
                   </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-black text-sm">Premium Plan</span>
-                      <span className="px-2 py-0.5 rounded-full bg-white text-emerald-800 text-[10px] font-bold">Active</span>
+                  {(notifications && notifications.length > 0
+                    ? notifications.slice(0, 3)
+                    : [
+                        { id: 'n1', title: 'New WhatsApp Lead', message: 'Vikram Reddy enquired for 3BHK Painting', timestamp: 'Just now', read: false },
+                        { id: 'n2', title: 'KYC Verified', message: 'Your partner profile is verified on BuildMitra.', timestamp: '1d ago', read: false },
+                      ]
+                  ).map((n) => (
+                    <div
+                      key={n.id}
+                      onClick={() => markNotificationRead && markNotificationRead(n.id)}
+                      className="p-2 rounded-xl bg-slate-50 hover:bg-blue-50/50 cursor-pointer text-xs"
+                    >
+                      <p className="font-bold text-slate-800">{n.title}</p>
+                      <p className="text-slate-500 text-[11px] mt-0.5">{n.message}</p>
                     </div>
-                    <div className="text-[11px] text-emerald-50 mt-0.5">Valid till: 28 Dec 2026 (30 Days Left)</div>
-                  </div>
+                  ))}
                 </div>
-                <ChevronRight className="w-5 h-5" />
-              </div>
-
-              {/* 4 KPI Cards */}
-              <div className="grid grid-cols-2 gap-3">
-                <div onClick={() => setActiveTab('leads')} className="bg-sky-50 border border-sky-100 rounded-2xl p-3.5 cursor-pointer">
-                  <div className="text-xl font-black text-slate-900">{leads.filter(l => l.status === 'New').length}</div>
-                  <div className="text-xs font-semibold text-slate-600 mt-0.5">New Leads Today</div>
-                </div>
-                <div onClick={() => setActiveTab('leads')} className="bg-emerald-50 border border-emerald-100 rounded-2xl p-3.5 cursor-pointer">
-                  <div className="text-xl font-black text-slate-900">{leads.length + 83}</div>
-                  <div className="text-xs font-semibold text-slate-600 mt-0.5">Total Leads</div>
-                </div>
-                <div onClick={() => setActiveTab('analytics')} className="bg-purple-50 border border-purple-100 rounded-2xl p-3.5 cursor-pointer">
-                  <div className="text-xl font-black text-slate-900">1,240</div>
-                  <div className="text-xs font-semibold text-slate-600 mt-0.5">Profile Views</div>
-                </div>
-                <div onClick={() => setActiveTab('reviews')} className="bg-amber-50 border border-amber-100 rounded-2xl p-3.5 cursor-pointer">
-                  <div className="text-xl font-black text-slate-900 flex items-center gap-1">4.8 <Star className="w-4 h-4 fill-amber-400 text-amber-400" /></div>
-                  <div className="text-xs font-semibold text-slate-600 mt-0.5">128 Reviews</div>
-                </div>
-              </div>
-
-              {/* Quick Actions (8 Tiles) */}
-              <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-3">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-black text-slate-900">Quick Actions</h3>
-                  <button onClick={() => setActiveTab('profile')} className="text-xs font-bold text-[#0B4EA2]">View All &gt;</button>
-                </div>
-                <div className="grid grid-cols-4 gap-2.5 text-center text-[11px] font-bold">
-                  {[
-                    { key: 'services', label: 'My Services', icon: Wrench, cls: 'bg-sky-50 text-[#0B4EA2]' },
-                    { key: 'portfolio', label: 'Portfolio', icon: ImageIcon, cls: 'bg-purple-50 text-purple-700' },
-                    { key: 'profile', label: 'KYC', icon: ShieldCheck, cls: 'bg-emerald-50 text-emerald-700' },
-                    { key: 'analytics', label: 'Analytics', icon: BarChart3, cls: 'bg-indigo-50 text-indigo-700' },
-                    { key: 'reviews', label: 'Reviews', icon: Star, cls: 'bg-amber-50 text-amber-600' },
-                    { key: 'earnings', label: 'Earnings', icon: Wallet, cls: 'bg-orange-50 text-orange-600' },
-                    { key: 'support', label: 'Support', icon: LifeBuoy, cls: 'bg-cyan-50 text-cyan-700' },
-                    { key: 'support', label: 'Alerts', icon: Bell, cls: 'bg-rose-50 text-rose-600' }
-                  ].map(q => {
-                    const Icon = q.icon;
-                    return (
-                      <button
-                        key={q.label}
-                        onClick={() => setActiveTab(q.key as PartnerTabKey)}
-                        className={`p-3 rounded-xl border border-slate-100 flex flex-col items-center gap-1.5 ${q.cls}`}
-                      >
-                        <Icon className="w-5 h-5" />
-                        <span className="text-slate-700 leading-tight">{q.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </>
-          )}
-
-          {/* SCREEN 2: LEADS */}
-          {activeTab === 'leads' && (
-            <div className="space-y-3">
-              <h2 className="text-lg font-black text-slate-900">Leads</h2>
-              <div className="grid grid-cols-4 gap-1.5 bg-white p-1.5 rounded-2xl border border-slate-200 text-[11px] font-bold">
-                {(['New', 'Contacted', 'Converted', 'Closed'] as const).map(tab => (
-                  <button
-                    key={tab}
-                    onClick={() => setLeadFilter(tab)}
-                    className={`py-2 rounded-xl transition-all ${leadFilter === tab ? 'bg-[#0B4EA2] text-white' : 'text-slate-600'}`}
-                  >
-                    {tab} ({leads.filter(l => l.status === tab).length})
-                  </button>
-                ))}
-              </div>
-
-              <div className="space-y-3">
-                {filteredLeads.map(l => (
-                  <div key={l.id} className="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-3">
-                    <div className="flex items-start justify-between">
-                      <div>
-                        <h4 className="font-black text-slate-900 text-sm">{l.customerName}</h4>
-                        <div className="text-[11px] text-slate-400">{l.date}</div>
-                      </div>
-                      <span className="px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-600 font-bold text-[10px]">{l.status}</span>
-                    </div>
-                    <div className="text-xs text-slate-700 space-y-1">
-                      <div><strong className="text-slate-900">Req:</strong> {l.requirement}</div>
-                      <div className="flex items-center gap-1 text-slate-500"><MapPin className="w-3.5 h-3.5" /> {l.location}</div>
-                      <div><strong className="text-slate-900">Budget:</strong> {l.budget}</div>
-                    </div>
-                    <div className="grid grid-cols-3 gap-2 text-xs font-bold">
-                      <a href={`tel:${l.customerMobile}`} className="py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-800 flex items-center justify-center gap-1">
-                        <Phone className="w-3.5 h-3.5 text-[#0B4EA2]" /> Call
-                      </a>
-                      <a
-                        href={`https://wa.me/${String(l.customerMobile).replace(/[^0-9]/g, '')}?text=${encodeURIComponent(`Hi ${l.customerName}, I am contacting you from BuildMitra regarding ${l.requirement}.`)}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="py-2 rounded-xl bg-[#16A34A] text-white flex items-center justify-center gap-1"
-                      >
-                        <MessageCircle className="w-3.5 h-3.5" /> WhatsApp
-                      </a>
-                      <select
-                        value={l.status}
-                        onChange={e => handleUpdateLeadStatus(l.id, e.target.value)}
-                        className="py-2 px-2 rounded-xl bg-[#0B4EA2] text-white font-bold text-[11px] focus:outline-none"
-                      >
-                        <option value="New">New</option>
-                        <option value="Contacted">Contacted</option>
-                        <option value="Converted">Converted</option>
-                        <option value="Closed">Closed</option>
-                      </select>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* SCREEN 3: MY SERVICES */}
-          {activeTab === 'services' && (
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <h2 className="text-lg font-black text-slate-900">My Services</h2>
-                <button onClick={() => setAddServiceOpen(true)} className="px-3.5 py-2 rounded-xl bg-[#0B4EA2] text-white text-xs font-bold flex items-center gap-1">
-                  <Plus className="w-4 h-4" /> Add Service
-                </button>
-              </div>
-
-              <div className="flex gap-2 overflow-x-auto pb-1">
-                {['All', 'Contractor', 'Plumber', 'Electrical'].map(cat => (
-                  <button key={cat} onClick={() => setServiceFilter(cat)} className={`px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap ${serviceFilter === cat ? 'bg-[#0B4EA2] text-white' : 'bg-white border border-slate-200 text-slate-600'}`}>
-                    {cat}
-                  </button>
-                ))}
-              </div>
-
-              {addServiceOpen && (
-                <form
-                  onSubmit={e => {
-                    e.preventDefault();
-                    if (!newSvc.name) return;
-                    setMyServices(prev => [{ id: `SRV-${Date.now()}`, ...newSvc, active: true, image: '/assets/services.jpg' }, ...prev]);
-                    setAddServiceOpen(false);
-                    setNewSvc({ name: '', category: 'Construction', price: '', unit: 'Sq.Ft', area: 'Hyderabad' });
-                    showToast('Service added to your profile!');
-                  }}
-                  className="bg-white rounded-2xl border border-slate-200 p-4 space-y-2.5 text-xs"
-                >
-                  <div className="font-bold text-slate-900">Add New Service</div>
-                  <input required placeholder="Service Name" value={newSvc.name} onChange={e => setNewSvc({ ...newSvc, name: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200" />
-                  <div className="grid grid-cols-2 gap-2">
-                    <input required placeholder="Starting Price (₹)" value={newSvc.price} onChange={e => setNewSvc({ ...newSvc, price: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200" />
-                    <input placeholder="Area Served" value={newSvc.area} onChange={e => setNewSvc({ ...newSvc, area: e.target.value })} className="px-3 py-2 rounded-xl border border-slate-200" />
-                  </div>
-                  <div className="flex gap-2">
-                    <button type="button" onClick={() => setAddServiceOpen(false)} className="flex-1 py-2 rounded-xl bg-slate-100 font-bold">Cancel</button>
-                    <button type="submit" className="flex-1 py-2 rounded-xl bg-[#0B4EA2] text-white font-bold">Save Service</button>
-                  </div>
-                </form>
               )}
-
-              <div className="space-y-3">
-                {filteredServices.map(s => (
-                  <div key={s.id} className="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-2xs space-y-3">
-                    <div className="flex items-start gap-3">
-                      <img src={s.image} alt={s.name} className="w-20 h-16 rounded-xl object-cover shrink-0" />
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center justify-between gap-2">
-                          <h4 className="font-black text-slate-900 text-sm truncate">{s.name}</h4>
-                          <label className="inline-flex items-center cursor-pointer">
-                            <input
-                              type="checkbox"
-                              checked={s.active}
-                              onChange={() => setMyServices(prev => prev.map(x => (x.id === s.id ? { ...x, active: !x.active } : x)))}
-                              className="w-4 h-4 accent-emerald-600"
-                            />
-                          </label>
-                        </div>
-                        <div className="text-xs text-slate-600 mt-0.5">Starting from: <strong className="text-slate-900">₹ {s.price} / {s.unit}</strong></div>
-                        <div className="text-[11px] text-slate-400 flex items-center gap-1 mt-0.5"><MapPin className="w-3 h-3" /> {s.area}</div>
-                      </div>
-                    </div>
-                    <div className="grid grid-cols-2 gap-2 text-xs font-bold">
-                      <button onClick={() => showToast(`Editing ${s.name}`)} className="py-1.5 rounded-xl bg-sky-50 text-[#0B4EA2] flex items-center justify-center gap-1"><Edit3 className="w-3.5 h-3.5" /> Edit</button>
-                      <button onClick={() => setMyServices(prev => prev.filter(x => x.id !== s.id))} className="py-1.5 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center gap-1"><Trash2 className="w-3.5 h-3.5" /> Delete</button>
-                    </div>
-                  </div>
-                ))}
-              </div>
             </div>
-          )}
 
-          {/* SCREEN 4: SUBSCRIPTION PLANS */}
-          {activeTab === 'plans' && (
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <h2 className="text-lg font-black text-slate-900">Subscription</h2>
-                <button onClick={() => setActiveTab('earnings')} className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-bold">
-                  Payment History
+            <button
+              type="button"
+              onClick={() => setActiveTab('profile')}
+              className="w-9 h-9 rounded-full overflow-hidden border-2 border-[#2563EB]/30 shadow-xs"
+              aria-label="Open profile"
+            >
+              <img
+                src="/assets/partner_shop_avatar.jpg"
+                alt={businessName}
+                className="w-full h-full object-cover"
+              />
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="max-w-5xl mx-auto px-3.5 sm:px-6 pt-4 space-y-4">
+        {/* HOME TAB (Matches image copy 44.png) */}
+        {activeTab === 'home' && (
+          <>
+            {/* Shopfront Profile Card */}
+            <section className="bg-white rounded-3xl p-4 sm:p-5 shadow-xs border border-slate-200/70 space-y-3.5">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-3.5">
+                  <div className="relative shrink-0">
+                    <img
+                      src="/assets/partner_shop_avatar.jpg"
+                      alt={businessName}
+                      className="w-16 h-16 rounded-2xl object-cover border border-amber-200 bg-amber-50"
+                    />
+                    <span
+                      title="Verified Partner"
+                      className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-[#10B981] text-white border-2 border-white flex items-center justify-center shadow-xs"
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                    </span>
+                  </div>
+
+                  <div>
+                    <h1 className="text-base sm:text-lg font-extrabold text-slate-900 leading-snug">
+                      {businessName}
+                    </h1>
+                    <p className="text-xs text-slate-500 font-medium mt-0.5">
+                      {category} · {city}
+                    </p>
+                    <span className="inline-flex items-center gap-1 mt-1.5 px-2 py-0.5 rounded-full bg-emerald-50 text-[#059669] text-[10px] font-bold border border-emerald-200">
+                      <ShieldCheck className="w-3 h-3" />
+                      Verified Partner
+                    </span>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('profile')}
+                  className="px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#2563EB] text-xs font-bold flex items-center gap-1 shrink-0 transition"
+                >
+                  <Edit3 className="w-3.5 h-3.5" />
+                  <span>Edit Profile</span>
                 </button>
               </div>
 
-              <div className="bg-gradient-to-r from-[#093649] to-[#0E5668] text-white rounded-2xl p-4 flex items-center justify-between">
-                <div>
-                  <div className="text-[11px] text-teal-200">Your Current Plan</div>
-                  <div className="font-black text-base flex items-center gap-2 mt-0.5">
-                    <span>Premium Plan</span>
-                    <span className="px-2 py-0.5 rounded-full bg-emerald-500 text-white text-[10px]">Active</span>
+              {/* Call & WhatsApp Quick Chips */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                <div className="flex items-center justify-between px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200/70">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-slate-800">
+                    <Phone className="w-3.5 h-3.5 text-[#2563EB]" />
+                    <span>{phone}</span>
                   </div>
-                  <div className="text-[11px] text-teal-100 mt-0.5">Valid till: 28 Dec 2026 (30 Days Left)</div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTempNumber(phone);
+                      setEditingPhoneModal('call');
+                    }}
+                    className="text-slate-400 hover:text-[#2563EB] p-1"
+                    aria-label="Edit call number"
+                  >
+                    <Edit3 className="w-3.5 h-3.5" />
+                  </button>
                 </div>
-                <Crown className="w-8 h-8 text-amber-300" />
+
+                <div className="flex items-center justify-between px-3.5 py-2.5 rounded-2xl bg-emerald-50/60 border border-emerald-200/70">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-emerald-900">
+                    <MessageCircle className="w-3.5 h-3.5 text-[#10B981]" />
+                    <span>WhatsApp: {whatsapp}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTempNumber(whatsapp);
+                      setEditingPhoneModal('whatsapp');
+                    }}
+                    className="text-emerald-600 hover:text-emerald-800 p-1"
+                    aria-label="Edit WhatsApp number"
+                  >
+                    <Edit3 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            </section>
+
+            {/* 4 KPI Stats Grid */}
+            <section className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              {[
+                {
+                  label: 'Total Enquiries',
+                  value: String(121 + leads.length),
+                  icon: Users,
+                  bg: 'bg-blue-50 text-[#2563EB]',
+                  onClick: () => setActiveTab('leads'),
+                },
+                {
+                  label: 'Calls',
+                  value: '36',
+                  icon: Phone,
+                  bg: 'bg-emerald-50 text-[#10B981]',
+                  onClick: () => setActiveTab('leads'),
+                },
+                {
+                  label: 'WhatsApp Leads',
+                  value: '48',
+                  icon: MessageCircle,
+                  bg: 'bg-green-50 text-green-600',
+                  onClick: () => setActiveTab('leads'),
+                },
+                {
+                  label: 'Profile Views',
+                  value: '372',
+                  icon: Eye,
+                  bg: 'bg-purple-50 text-purple-600',
+                  onClick: () => setActiveTab('profile'),
+                },
+              ].map((stat) => {
+                const Icon = stat.icon;
+                return (
+                  <button
+                    key={stat.label}
+                    type="button"
+                    onClick={stat.onClick}
+                    className="bg-white rounded-2xl p-3.5 shadow-xs border border-slate-200/70 text-left hover:border-blue-300 transition"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-semibold text-slate-500">{stat.label}</span>
+                      <div className={`w-7 h-7 rounded-xl flex items-center justify-center ${stat.bg}`}>
+                        <Icon className="w-3.5 h-3.5" />
+                      </div>
+                    </div>
+                    <p className="text-2xl font-extrabold text-slate-900 mt-1.5">{stat.value}</p>
+                  </button>
+                );
+              })}
+            </section>
+
+            {/* My Services Row */}
+            <section className="bg-white rounded-3xl p-4 sm:p-5 shadow-xs border border-slate-200/70 space-y-3">
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm sm:text-base font-extrabold text-slate-900">
+                  My Services ({services.length})
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setShowAddServiceModal(true)}
+                  className="px-3 py-1.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-bold flex items-center gap-1 transition"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Add Service</span>
+                </button>
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                {services.map((svc) => (
+                  <button
+                    key={svc.id}
+                    type="button"
+                    onClick={() => setActiveTab('services')}
+                    className="px-3.5 py-2 rounded-full bg-slate-100 hover:bg-blue-50 text-slate-800 hover:text-[#2563EB] text-xs font-semibold border border-slate-200/80 transition"
+                  >
+                    {svc.name} · <span className="font-bold">{svc.price}</span>/{svc.unit}
+                  </button>
+                ))}
+              </div>
+            </section>
+
+            {/* Active Plan Green Gradient Card */}
+            <section className="rounded-3xl p-4 sm:p-5 bg-gradient-to-br from-[#059669] to-[#10B981] text-white shadow-md shadow-emerald-600/20 space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Crown className="w-5 h-5 text-amber-300" />
+                  <h2 className="text-sm sm:text-base font-extrabold">
+                    Active Plan: {activePlan.name}
+                  </h2>
+                </div>
+                <span className="px-2.5 py-0.5 rounded-full bg-white/20 text-[11px] font-bold">
+                  Active
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-4 text-xs text-emerald-50">
+                <div>
+                  <span className="opacity-80">Valid Till: </span>
+                  <span className="font-bold text-white">12 Dec 2027</span>
+                </div>
+                <div>
+                  <span className="opacity-80">Days Left: </span>
+                  <span className="font-bold text-white">365 Days</span>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 text-xs font-semibold">
+                  <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+                  Upcoming Renewal
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('subscription')}
+                  className="px-4 py-2 rounded-xl bg-white text-[#059669] hover:bg-emerald-50 text-xs font-extrabold shadow-xs transition"
+                >
+                  Renew Plan
+                </button>
+              </div>
+            </section>
+
+            {/* Subscription Plans 3-Column Section */}
+            <section className="bg-white rounded-3xl p-4 sm:p-5 shadow-xs border border-slate-200/70 space-y-3.5">
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm sm:text-base font-extrabold text-slate-900">
+                  Subscription Plans
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('subscription')}
+                  className="text-xs font-bold text-[#2563EB] hover:underline flex items-center gap-1"
+                >
+                  <span>View All Plans</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                {plans.map((pl: any) => {
-                  const pVal = Number(pl.price ?? pl.amount ?? 0);
-                  const isSel = selectedPlanId === pl.id;
+                {plans.map((plan) => {
+                  const isCurrent = plan.id === activePlanId;
                   return (
                     <div
-                      key={pl.id}
-                      onClick={() => setSelectedPlanId(pl.id)}
-                      className={`p-4 rounded-2xl border-2 cursor-pointer transition-all bg-white ${isSel ? 'border-[#0B4EA2] ring-2 ring-sky-100' : 'border-slate-200'}`}
+                      key={plan.id}
+                      className={`rounded-2xl p-4 border flex flex-col justify-between transition ${
+                        isCurrent
+                          ? 'border-[#10B981] bg-emerald-50/40 ring-2 ring-[#10B981]/20'
+                          : 'border-slate-200 bg-slate-50/40 hover:border-blue-300'
+                      }`}
                     >
-                      <div className="font-black text-sm text-slate-900">{pl.name}</div>
-                      <div className="text-[11px] text-slate-500">{pl.duration}</div>
-                      <div className="text-xl font-black text-[#0B4EA2] my-2">₹ {pVal.toLocaleString('en-IN')}</div>
-                      <ul className="space-y-1 text-[11px] text-slate-600">
-                        {(pl.features || []).slice(0, 4).map((f: string) => <li key={f}>✓ {f}</li>)}
-                      </ul>
+                      <div>
+                        <div className="flex items-center justify-between gap-1">
+                          <h3 className="text-sm font-extrabold text-slate-900">{plan.name}</h3>
+                          {isCurrent ? (
+                            <span className="px-2 py-0.5 rounded-full bg-[#10B981] text-white text-[10px] font-bold">
+                              Active Plan
+                            </span>
+                          ) : plan.popular ? (
+                            <span className="px-2 py-0.5 rounded-full bg-blue-100 text-[#2563EB] text-[10px] font-bold">
+                              Popular
+                            </span>
+                          ) : null}
+                        </div>
+
+                        <p className="mt-2 text-xl font-extrabold text-slate-900">
+                          ₹{plan.price.toLocaleString('en-IN')}
+                          <span className="text-xs font-semibold text-slate-500">
+                            {' '}
+                            / {plan.duration}
+                          </span>
+                        </p>
+
+                        <ul className="mt-3 space-y-1.5">
+                          {plan.features.map((feat) => (
+                            <li key={feat} className="flex items-center gap-1.5 text-[11px] text-slate-600">
+                              <CheckCircle2 className="w-3.5 h-3.5 text-[#10B981] shrink-0" />
+                              <span>{feat}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => handleSelectPlan(plan)}
+                        className={`mt-4 w-full py-2 rounded-xl text-xs font-bold transition ${
+                          isCurrent
+                            ? 'bg-[#10B981] text-white'
+                            : 'bg-[#2563EB] hover:bg-[#1D4ED8] text-white'
+                        }`}
+                      >
+                        {isCurrent ? 'Current Plan' : 'Choose Plan'}
+                      </button>
                     </div>
                   );
                 })}
               </div>
+            </section>
+          </>
+        )}
 
-              <div className="bg-white rounded-2xl border border-slate-200 p-3.5 flex gap-2">
-                <input value={couponCode} onChange={e => setCouponCode(e.target.value)} placeholder="Have a coupon code? (Try MITRA20)" className="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-xs" />
-                <button onClick={handleApplyCoupon} className="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">Apply</button>
-              </div>
-
-              <button onClick={handleUpgradePlan} className="w-full py-3 rounded-full bg-[#0B4EA2] hover:bg-[#093d80] text-white font-bold text-sm shadow-md">
-                Upgrade / Renew Plan →
-              </button>
-            </div>
-          )}
-
-          {/* SCREEN 5: PROFILE & KYC */}
-          {activeTab === 'profile' && (
-            <div className="space-y-4">
-              <h2 className="text-lg font-black text-slate-900">Profile & KYC</h2>
-              <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <img src="/assets/admin_partner_banner.jpg" alt="Profile" className="w-12 h-12 rounded-full object-cover" />
-                    <div>
-                      <div className="font-black text-slate-900">{partner.name || 'Rajesh Sharma'}</div>
-                      <div className="text-xs text-slate-500">RS Constructions • Hyderabad</div>
-                    </div>
-                  </div>
-                  <span className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 font-bold text-xs">✓ Verified</span>
-                </div>
+        {/* LEADS TAB */}
+        {activeTab === 'leads' && (
+          <section className="space-y-3.5">
+            <div className="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/70 shadow-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <div className="flex justify-between text-xs font-bold mb-1">
-                    <span className="text-slate-600">Profile Completion</span>
-                    <span className="text-emerald-600">85%</span>
-                  </div>
-                  <div className="h-2.5 bg-slate-100 rounded-full overflow-hidden">
-                    <div className="h-full bg-emerald-500 rounded-full" style={{ width: '85%' }} />
-                  </div>
+                  <h1 className="text-lg font-extrabold text-slate-900">Customer Leads</h1>
+                  <p className="text-xs text-slate-500">
+                    Call or WhatsApp leads directly and update lead status.
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {(['All', 'New', 'Contacted', 'Converted', 'Closed'] as const).map((status) => (
+                    <button
+                      key={status}
+                      type="button"
+                      onClick={() => setLeadFilter(status)}
+                      className={`px-3 py-1.5 rounded-full text-xs font-bold transition ${
+                        leadFilter === status
+                          ? 'bg-[#2563EB] text-white'
+                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                      }`}
+                    >
+                      {status}
+                    </button>
+                  ))}
                 </div>
               </div>
-
-              <div className="bg-white rounded-2xl border border-slate-200 divide-y divide-slate-100 text-xs font-bold">
-                {[
-                  { label: 'Business & Contact Details', tab: 'home' },
-                  { label: 'KYC & Documents', tab: 'profile', badge: 'Verified' },
-                  { label: 'Portfolio (12 Projects)', tab: 'portfolio' },
-                  { label: 'Reviews & Ratings (4.8 ★)', tab: 'reviews' },
-                  { label: 'Earnings & Payments', tab: 'earnings' },
-                  { label: 'Support & Help', tab: 'support' }
-                ].map(item => (
-                  <button key={item.label} onClick={() => setActiveTab(item.tab as PartnerTabKey)} className="w-full p-3.5 flex items-center justify-between hover:bg-slate-50">
-                    <span className="text-slate-800">{item.label}</span>
-                    <div className="flex items-center gap-2">
-                      {item.badge && <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px]">{item.badge}</span>}
-                      <ChevronRight className="w-4 h-4 text-slate-400" />
-                    </div>
-                  </button>
-                ))}
-              </div>
             </div>
-          )}
 
-          {/* ADDITIONAL SOW SCREENS: PORTFOLIO, REVIEWS, EARNINGS, ANALYTICS, SUPPORT */}
-          {activeTab === 'portfolio' && (
-            <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
-              <h2 className="text-base font-black text-slate-900">Portfolio Gallery</h2>
-              <div className="grid grid-cols-2 gap-3">
-                <img src="/assets/building_construction_site.jpg" alt="Project 1" className="w-full h-32 rounded-xl object-cover" />
-                <img src="/assets/admin_hero_villa.jpg" alt="Project 2" className="w-full h-32 rounded-xl object-cover" />
-              </div>
-            </div>
-          )}
-
-          {activeTab === 'reviews' && (
             <div className="space-y-3">
-              <h2 className="text-base font-black text-slate-900">Reviews & Ratings</h2>
-              {reviews.map(r => (
-                <div key={r.id} className="bg-white rounded-2xl border border-slate-200 p-4 text-xs space-y-1.5">
-                  <div className="flex justify-between font-bold">
-                    <span>{r.customerName}</span>
-                    <span className="text-amber-600">★ {r.rating}</span>
+              {filteredLeads.map((lead) => (
+                <div
+                  key={lead.id}
+                  className="bg-white rounded-2xl p-4 border border-slate-200/70 shadow-xs space-y-3"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <h3 className="text-sm font-extrabold text-slate-900">{lead.customerName}</h3>
+                      <p className="text-xs font-semibold text-[#2563EB] mt-0.5">
+                        {lead.requirement}
+                      </p>
+                      <p className="text-[11px] text-slate-500 flex items-center gap-1 mt-1">
+                        <MapPin className="w-3 h-3" />
+                        {lead.location} · {lead.date}
+                      </p>
+                    </div>
+                    <select
+                      value={lead.status}
+                      onChange={(e) =>
+                        handleLeadStatusChange(lead.id, e.target.value as LeadItem['status'])
+                      }
+                      className="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-800 focus:outline-none"
+                    >
+                      <option value="New">New</option>
+                      <option value="Contacted">Contacted</option>
+                      <option value="Converted">Converted</option>
+                      <option value="Closed">Closed</option>
+                    </select>
                   </div>
-                  <p className="text-slate-600">{r.comment}</p>
-                  {r.reply && <div className="p-2 rounded-lg bg-slate-50 text-slate-700">Reply: {r.reply}</div>}
+
+                  <div className="flex items-center gap-2 pt-1">
+                    <a
+                      href={`tel:${lead.customerPhone.replace(/\s+/g, '')}`}
+                      className="flex-1 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#2563EB] text-xs font-bold flex items-center justify-center gap-1.5 transition"
+                    >
+                      <Phone className="w-3.5 h-3.5" />
+                      <span>Call Customer</span>
+                    </a>
+                    <a
+                      href={`https://wa.me/${lead.customerPhone.replace(/\D/g, '')}?text=${encodeURIComponent(
+                        `Hello ${lead.customerName}, thank you for contacting ${businessName} via BuildMitra regarding "${lead.requirement}".`
+                      )}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex-1 py-2 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-xs font-bold flex items-center justify-center gap-1.5 transition"
+                    >
+                      <MessageCircle className="w-3.5 h-3.5" />
+                      <span>WhatsApp</span>
+                    </a>
+                  </div>
                 </div>
               ))}
             </div>
-          )}
+          </section>
+        )}
 
-          {activeTab === 'earnings' && (
-            <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3 text-xs">
-              <h2 className="text-base font-black text-slate-900">Earnings & Subscription Invoices</h2>
-              <div className="p-3 rounded-xl bg-slate-50 flex justify-between">
-                <div><div className="font-bold">Premium Plan Invoice</div><div className="text-slate-400">INV-BM-2026-102</div></div>
-                <span className="font-black text-emerald-600">₹ 5,999</span>
+        {/* SERVICES TAB */}
+        {activeTab === 'services' && (
+          <section className="space-y-3.5">
+            <div className="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/70 shadow-xs flex items-center justify-between">
+              <div>
+                <h1 className="text-lg font-extrabold text-slate-900">My Services</h1>
+                <p className="text-xs text-slate-500">
+                  Manage your service offerings and starting rates.
+                </p>
               </div>
+              <button
+                type="button"
+                onClick={() => setShowAddServiceModal(true)}
+                className="px-3.5 py-2 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-bold flex items-center gap-1.5"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Add Service</span>
+              </button>
             </div>
-          )}
 
-          {activeTab === 'analytics' && (
-            <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-2 text-xs">
-              <h2 className="text-base font-black text-slate-900">Performance Analytics</h2>
-              <p className="text-slate-600">Profile Views: <strong>1,240</strong> • Lead Conversion Rate: <strong>44.2%</strong></p>
+            <div className="space-y-2.5">
+              {services.map((svc) => (
+                <div
+                  key={svc.id}
+                  className="bg-white rounded-2xl p-4 border border-slate-200/70 shadow-xs flex items-center justify-between gap-3"
+                >
+                  <div>
+                    <h3 className="text-sm font-extrabold text-slate-900">{svc.name}</h3>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Starting at <span className="font-bold text-slate-800">{svc.price}</span> /{' '}
+                      {svc.unit} · {svc.area}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteService(svc.id)}
+                    className="p-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 transition"
+                    aria-label={`Remove ${svc.name}`}
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              ))}
             </div>
-          )}
+          </section>
+        )}
 
-          {activeTab === 'support' && (
-            <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3 text-xs">
-              <h2 className="text-base font-black text-slate-900">Notifications & Support</h2>
-              <div className="p-3 rounded-xl bg-sky-50 border border-sky-100">Need help? Email <strong>support@buildmitra.com</strong> or call <strong>+91 98450 00001</strong>.</div>
+        {/* SUBSCRIPTION TAB */}
+        {activeTab === 'subscription' && (
+          <section className="space-y-4">
+            <div className="rounded-3xl p-5 bg-gradient-to-br from-[#059669] to-[#10B981] text-white shadow-md">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-xs uppercase tracking-wider text-emerald-100 font-bold">
+                    Current Subscription
+                  </p>
+                  <h1 className="text-xl font-extrabold mt-0.5">{activePlan.name}</h1>
+                </div>
+                <Crown className="w-7 h-7 text-amber-300" />
+              </div>
+              <p className="text-xs text-emerald-50 mt-2">
+                Valid Till: <strong>12 Dec 2027</strong> · Verified Partner Listing &amp; Direct Leads Enabled
+              </p>
             </div>
-          )}
+
+            {subFeedback && (
+              <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>{subFeedback}</span>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {plans.map((plan) => {
+                const isCurrent = plan.id === activePlanId;
+                return (
+                  <div
+                    key={plan.id}
+                    className={`bg-white rounded-2xl p-4 border shadow-xs flex flex-col justify-between ${
+                      isCurrent ? 'border-[#10B981] ring-2 ring-[#10B981]/20' : 'border-slate-200'
+                    }`}
+                  >
+                    <div>
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-base font-extrabold text-slate-900">{plan.name}</h3>
+                        {isCurrent && (
+                          <span className="px-2 py-0.5 rounded-full bg-[#10B981] text-white text-[10px] font-bold">
+                            Active
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-2xl font-extrabold text-slate-900 mt-2">
+                        ₹{plan.price.toLocaleString('en-IN')}
+                        <span className="text-xs font-semibold text-slate-500">
+                          {' '}
+                          / {plan.duration}
+                        </span>
+                      </p>
+                      <ul className="mt-3 space-y-2">
+                        {plan.features.map((f) => (
+                          <li key={f} className="flex items-center gap-2 text-xs text-slate-600">
+                            <CheckCircle2 className="w-3.5 h-3.5 text-[#10B981]" />
+                            <span>{f}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => handleSelectPlan(plan)}
+                      className={`mt-5 w-full py-2.5 rounded-xl text-xs font-bold transition ${
+                        isCurrent
+                          ? 'bg-[#10B981] text-white'
+                          : 'bg-[#2563EB] hover:bg-[#1D4ED8] text-white'
+                      }`}
+                    >
+                      {isCurrent ? 'Renew Current Plan' : 'Upgrade / Switch Plan'}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {/* PROFILE TAB */}
+        {activeTab === 'profile' && (
+          <section className="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-xs space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h1 className="text-lg font-extrabold text-slate-900">Partner Profile &amp; KYC</h1>
+                <p className="text-xs text-slate-500">Keep your business and contact info up to date.</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => navigate('/partner/login')}
+                className="px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold flex items-center gap-1"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                <span>Logout</span>
+              </button>
+            </div>
+
+            {profileSavedMsg && (
+              <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold">
+                {profileSavedMsg}
+              </div>
+            )}
+
+            <form onSubmit={handleSaveProfile} className="space-y-3.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Business / Firm Name
+                  </label>
+                  <input
+                    type="text"
+                    value={businessName}
+                    onChange={(e) => setBusinessName(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#2563EB]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Owner Full Name
+                  </label>
+                  <input
+                    type="text"
+                    value={ownerName}
+                    onChange={(e) => setOwnerName(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#2563EB]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Primary Category
+                  </label>
+                  <input
+                    type="text"
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#2563EB]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">City</label>
+                  <input
+                    type="text"
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#2563EB]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Calling Number
+                  </label>
+                  <input
+                    type="text"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#2563EB]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    WhatsApp Number
+                  </label>
+                  <input
+                    type="text"
+                    value={whatsapp}
+                    onChange={(e) => setWhatsapp(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#2563EB]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Email Address
+                </label>
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#2563EB]"
+                />
+              </div>
+
+              <button
+                type="submit"
+                className="w-full py-3 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold text-sm transition"
+              >
+                Save Profile Changes
+              </button>
+            </form>
+          </section>
+        )}
+      </main>
+
+      {/* Add Service Modal */}
+      {showAddServiceModal && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="w-full max-w-md bg-white rounded-3xl p-5 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-extrabold text-slate-900">Add New Service</h3>
+              <button
+                type="button"
+                onClick={() => setShowAddServiceModal(false)}
+                className="p-1.5 rounded-full bg-slate-100 text-slate-600"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form onSubmit={handleAddService} className="space-y-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Service Name
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={newSvcName}
+                  onChange={(e) => setNewSvcName(e.target.value)}
+                  placeholder="e.g. Royal Texture Painting"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#2563EB]"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Starting Price
+                  </label>
+                  <input
+                    type="text"
+                    value={newSvcPrice}
+                    onChange={(e) => setNewSvcPrice(e.target.value)}
+                    placeholder="₹25"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#2563EB]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Unit</label>
+                  <input
+                    type="text"
+                    value={newSvcUnit}
+                    onChange={(e) => setNewSvcUnit(e.target.value)}
+                    placeholder="sq.ft / job"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#2563EB]"
+                  />
+                </div>
+              </div>
+              <button
+                type="submit"
+                className="w-full py-3 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold text-sm"
+              >
+                Save Service
+              </button>
+            </form>
+          </div>
         </div>
+      )}
 
-        {/* Bottom Navigation Bar (image copy 41.png) */}
-        <nav className="fixed bottom-0 inset-x-0 max-w-3xl mx-auto bg-white border-t border-slate-200 px-2 py-1.5 flex items-center justify-around z-40">
+      {/* Quick Phone / WhatsApp Edit Modal */}
+      {editingPhoneModal && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="w-full max-w-sm bg-white rounded-3xl p-5 shadow-2xl space-y-4">
+            <h3 className="text-base font-extrabold text-slate-900">
+              Update {editingPhoneModal === 'call' ? 'Calling Number' : 'WhatsApp Number'}
+            </h3>
+            <input
+              type="text"
+              value={tempNumber}
+              onChange={(e) => setTempNumber(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#2563EB]"
+            />
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setEditingPhoneModal(null)}
+                className="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleSavePhone}
+                className="flex-1 py-2.5 rounded-xl bg-[#2563EB] text-white text-xs font-bold"
+              >
+                Save
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 5-Tab Bottom Navigation Bar (Matches image copy 44.png) */}
+      <nav className="fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 shadow-[0_-4px_20px_rgba(15,23,42,0.06)]">
+        <div className="max-w-5xl mx-auto grid grid-cols-5 h-16">
           {[
-            { key: 'home', label: 'Home', icon: Home },
-            { key: 'leads', label: 'Leads', icon: FileText },
-            { key: 'services', label: 'Services', icon: Layers },
-            { key: 'plans', label: 'Plans', icon: Crown },
-            { key: 'profile', label: 'Profile', icon: User }
-          ].map(item => {
-            const Icon = item.icon;
-            const active = activeTab === item.key;
+            { key: 'home' as const, label: 'Home', icon: Home },
+            { key: 'leads' as const, label: 'Leads', badge: 12, icon: Briefcase },
+            { key: 'services' as const, label: 'Services', icon: Wrench },
+            { key: 'subscription' as const, label: 'Subscription', icon: Crown },
+            { key: 'profile' as const, label: 'Profile', icon: User },
+          ].map((tab) => {
+            const Icon = tab.icon;
+            const active = activeTab === tab.key;
             return (
               <button
-                key={item.key}
-                onClick={() => setActiveTab(item.key as PartnerTabKey)}
-                className={`flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[10px] font-bold ${
-                  active ? 'bg-[#0B4EA2] text-white' : 'text-slate-500'
+                key={tab.key}
+                type="button"
+                onClick={() => setActiveTab(tab.key)}
+                className={`relative flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold transition ${
+                  active ? 'text-[#2563EB]' : 'text-slate-500 hover:text-slate-800'
                 }`}
               >
-                <Icon className="w-4 h-4" />
-                <span>{item.label}</span>
+                <div className="relative">
+                  <Icon className="w-5 h-5" />
+                  {tab.badge && (
+                    <span className="absolute -top-1.5 -right-3 px-1.5 py-0.2 rounded-full bg-[#EF4444] text-white text-[9px] font-extrabold leading-tight">
+                      {tab.badge}
+                    </span>
+                  )}
+                </div>
+                <span>{tab.label}</span>
+                {active && (
+                  <span className="absolute top-0 inset-x-4 h-0.5 rounded-full bg-[#2563EB]" />
+                )}
               </button>
             );
           })}
-        </nav>
-      </div>
+        </div>
+      </nav>
     </div>
   );
-};
-export default PartnerDashboardPage;
+}

@@ -18,8 +18,9 @@ import { MyBookingsPage } from './pages/MyBookingsPage';
 import { RealEstateAppPage } from './pages/RealEstateAppPage';
 import { HouseDesigns3DPage } from './pages/HouseDesigns3DPage';
 import { ConstructionCalculatorAppPage } from './pages/ConstructionCalculatorAppPage';
-import { PartnerRegistrationPage } from './pages/PartnerRegistrationPage';
-import { PartnerDashboardPage } from './pages/PartnerDashboardPage';
+import PartnerLoginPage from './pages/PartnerLoginPage';
+import PartnerRegistrationPage from './pages/PartnerRegistrationPage';
+import PartnerDashboardPage from './pages/PartnerDashboardPage';
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
 import { ResetPasswordPage } from './pages/ResetPasswordPage';
 import { ContactPage } from './pages/ContactPage';
@@ -39,7 +40,11 @@ export const AppContent: React.FC = () => {
   const location = useLocation();
 
   const isAdminView = location.pathname.startsWith('/admin');
-  const isStandalonePortal = isAdminView || location.pathname.startsWith('/partner/dashboard');
+  const isStandalonePortal =
+    isAdminView ||
+    location.pathname.startsWith('/partner/dashboard') ||
+    location.pathname.startsWith('/partner/login') ||
+    location.pathname.startsWith('/partner/register');
 
   // Hide large footer on pure app screens to preserve app experience
   const isAppOnlyView = [
@@ -99,6 +104,9 @@ export const AppContent: React.FC = () => {
           {/* Screen 4: Customer Profile */}
           <Route path="/profile" element={<CustomerProfilePage />} />
           <Route path="/my-bookings" element={<MyBookingsPage />} />
+
+          {/* Partner Login & Welcome Flow */}
+          <Route path="/partner/login" element={<PartnerLoginPage />} />
 
           {/* Screens 14, 15, 17: Partner Onboarding & KYC Upload */}
           <Route path="/partner/register" element={<PartnerRegistrationPage />} />
