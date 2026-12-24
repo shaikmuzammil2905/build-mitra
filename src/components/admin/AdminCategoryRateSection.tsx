@@ -1,26 +1,40 @@
 import React, { useMemo, useState } from 'react';
 import {
+  AlertTriangle,
+  Building2,
   CheckCircle2,
   ClipboardCheck,
+  Clock,
+  CreditCard,
+  Crown,
+  Download,
   Edit3,
   Eye,
-  FileSpreadsheet,
+  Globe,
   IndianRupee,
   Layers,
   ListChecks,
+  Mail,
   MapPin,
+  MessageCircle,
+  Package,
+  PauseCircle,
+  Phone,
   Plus,
   RotateCcw,
   Ruler,
   Search,
+  ShieldCheck,
+  Star,
   Trash2,
+  TrendingUp,
   Truck,
   Upload,
+  UserCheck,
   Users,
+  Wrench,
   X,
-  CreditCard,
-  AlertTriangle,
-  Download,
+  XCircle,
 } from 'lucide-react';
 import {
   CategorySubscriptionPlan,
@@ -63,11 +77,29 @@ const SUB_TABS: { key: SubModuleTab; label: string; icon: React.ElementType }[] 
   { key: 'scope', label: 'Scope Master', icon: ClipboardCheck },
   { key: 'l1_rates', label: 'L1 Base Rates', icon: IndianRupee },
   { key: 'location_rates', label: 'Location-wise Rates', icon: MapPin },
-  { key: 'approvals', label: 'Rate Card Approvals', icon: CheckCircle2 },
+  { key: 'approvals', label: 'Rate Card Approvals', icon: ShieldCheck },
   { key: 'providers', label: 'Service Providers', icon: Users },
   { key: 'suppliers', label: 'Material Suppliers', icon: Truck },
   { key: 'plans', label: 'Subscription Plans', icon: CreditCard },
 ];
+
+const scopeBadgeClass = (scope: string) => {
+  if (scope.includes('Labour Only')) return 'bg-sky-50 text-sky-700 border-sky-200';
+  if (scope.includes('Labour + Material')) return 'bg-purple-50 text-purple-700 border-purple-200';
+  if (scope.includes('Turnkey')) return 'bg-amber-50 text-amber-800 border-amber-200';
+  if (scope.includes('Material Supply')) return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+  return 'bg-slate-100 text-slate-700 border-slate-200';
+};
+
+const unitTypeClass = (type: string) => {
+  if (type === 'Area') return 'bg-blue-50 text-blue-700';
+  if (type === 'Length') return 'bg-purple-50 text-purple-700';
+  if (type === 'Volume') return 'bg-rose-50 text-rose-700';
+  if (type === 'Time') return 'bg-amber-50 text-amber-700';
+  if (type === 'Service') return 'bg-teal-50 text-teal-700';
+  if (type === 'Weight') return 'bg-indigo-50 text-indigo-700';
+  return 'bg-slate-100 text-slate-700';
+};
 
 export const AdminCategoryRateSection: React.FC<Props> = ({ onShowToast, onExportCsv }) => {
   const [activeTab, setActiveTab] = useState<SubModuleTab>('categories');
@@ -144,23 +176,27 @@ export const AdminCategoryRateSection: React.FC<Props> = ({ onShowToast, onExpor
   const [submissions, setSubmissions] = useState<PartnerRateSubmission[]>(INITIAL_RATE_SUBMISSIONS);
   const [selectedSubmissionId, setSelectedSubmissionId] = useState<string>('RC-2026-1189');
 
-  // Providers & Suppliers
+  // Service Providers (image copy 67.png)
   const [providers, setProviders] = useState([
-    { id: 'SP-101', name: 'Sri Sai Painting Services', category: 'Painting & Texture', city: 'Hyderabad', phone: '+91 98490 12345', email: 'srisai.painting@gmail.com', gst: '36ABCDE1234F1Z5', status: 'Approved' },
-    { id: 'SP-102', name: 'Spark Electricals', category: 'Electrical', city: 'Secunderabad', phone: '+91 98765 43210', email: 'spark.elec@gmail.com', gst: '36AACFS9012K1Z1', status: 'Approved' },
-    { id: 'SP-103', name: 'Aqua Plumbing Services', category: 'Plumbing', city: 'Hyderabad', phone: '+91 90000 11223', email: 'aqua.plumb@gmail.com', gst: '36BBCPD2211M1Z8', status: 'Pending' },
-    { id: 'SP-104', name: 'RSR Constructions', category: 'Civil & Masonry', city: 'Medchal', phone: '+91 97000 55667', email: 'rsr.const@gmail.com', gst: '36CCRSR4455A1Z2', status: 'Approved' },
+    { id: 'SP-101', name: 'Sri Sai Painting Services', category: 'Painting & Texture', city: 'Hyderabad, Telangana', phone: '+91 98490 12345', email: 'srisai.painting@gmail.com', gst: '36ABCDE1234F1Z5', avatar: '/assets/provider_avatar.jpg', verified: true, status: 'Approved' },
+    { id: 'SP-102', name: 'Spark Electricals', category: 'Electrical', city: 'Secunderabad', phone: '+91 98765 43210', email: 'spark.elec@gmail.com', gst: '36AACFS9012K1Z1', avatar: '/assets/provider_avatar.jpg', verified: true, status: 'Approved' },
+    { id: 'SP-103', name: 'Aqua Plumbing Services', category: 'Plumbing', city: 'Hyderabad', phone: '+91 90000 11223', email: 'aqua.plumb@gmail.com', gst: '36BBCPD2211M1Z8', avatar: '/assets/provider_avatar.jpg', verified: true, status: 'Pending' },
+    { id: 'SP-104', name: 'Venkat Materials & Tiling', category: 'Tiles & Flooring', city: 'Rangareddy', phone: '+91 98660 77889', email: 'venkat.tiles@gmail.com', gst: '36DDVMT5544L1Z3', avatar: '/assets/provider_avatar.jpg', verified: true, status: 'Approved' },
+    { id: 'SP-105', name: 'RSR Constructions', category: 'Civil & Masonry', city: 'Medchal', phone: '+91 97000 55667', email: 'rsr.const@gmail.com', gst: '36CCRSR4455A1Z2', avatar: '/assets/provider_avatar.jpg', verified: true, status: 'Approved' },
   ]);
   const [selectedProviderId, setSelectedProviderId] = useState('SP-101');
 
+  // Material Suppliers (image copy 68.png)
   const [suppliers, setSuppliers] = useState([
-    { id: 'MS-201', name: 'VV Bricks & Blocks', categories: 'Bricks, Blocks, AAC', city: 'Hyderabad', phone: '+91 98490 12345', email: 'vvbricks@gmail.com', gst: '36ABCDE1234F1Z5', rating: '4.8 (256)', status: 'Approved' },
-    { id: 'MS-202', name: 'Sri Sai Cement Traders', categories: 'Cement, RMC', city: 'Secunderabad', phone: '+91 98765 43210', email: 'saisupply@gmail.com', gst: '36AACSS8877Q1Z4', rating: '4.7 (198)', status: 'Approved' },
-    { id: 'MS-203', name: 'Spark Steel & Hardware', categories: 'Steel, TMT, MS', city: 'Hyderabad', phone: '+91 90000 11223', email: 'sparksteel@gmail.com', gst: '36DDPPS3321P1Z9', rating: '4.6 (174)', status: 'Pending' },
+    { id: 'MS-201', name: 'VV Bricks & Blocks', categories: ['Bricks', 'Blocks', 'AAC Blocks'], catBadge: 'Bricks, Blocks', city: 'Hyderabad, Telangana', phone: '+91 98490 12345', email: 'vvbricks@gmail.com', gst: '36ABCDE1234F1Z5', rating: '4.8 (256)', thumb: '/assets/cat_bricks.jpg', status: 'Approved' },
+    { id: 'MS-202', name: 'Sri Sai Cement Traders', categories: ['Cement', 'RMC'], catBadge: 'Cement, RMC', city: 'Secunderabad', phone: '+91 98765 43210', email: 'saisupply@gmail.com', gst: '36AACSS8877Q1Z4', rating: '4.7 (198)', thumb: '/assets/cat_cement.jpg', status: 'Approved' },
+    { id: 'MS-203', name: 'Spark Steel & Hardware', categories: ['Steel', 'TMT', 'MS'], catBadge: 'Steel, TMT, MS', city: 'Hyderabad', phone: '+91 90000 11223', email: 'sparksteel@gmail.com', gst: '36DDPPS3321P1Z9', rating: '4.6 (174)', thumb: '/assets/cat_steel.jpg', status: 'Approved' },
+    { id: 'MS-204', name: 'Color World Distributors', categories: ['Paints', 'Putty'], catBadge: 'Paints, Putty', city: 'Rangareddy', phone: '+91 98660 77889', email: 'colorworld@gmail.com', gst: '36EEPWD7744B1Z6', rating: '4.9 (312)', thumb: '/assets/cat_painting.jpg', status: 'Pending' },
+    { id: 'MS-205', name: 'Aqua Pipes & Fittings', categories: ['Pipes', 'Fittings'], catBadge: 'Pipes, Fittings', city: 'Kukatpally', phone: '+91 93939 22100', email: 'aquapipes@gmail.com', gst: '36FFAPF9988N1Z2', rating: '4.5 (163)', thumb: '/assets/cat_plumbing.jpg', status: 'Approved' },
   ]);
   const [selectedSupplierId, setSelectedSupplierId] = useState('MS-201');
 
-  // Subscription Plans
+  // Subscription Plans (image copy 69.png)
   const [subPlans, setSubPlans] = useState<CategorySubscriptionPlan[]>(INITIAL_CATEGORY_SUBSCRIPTION_PLANS);
   const [planFilterType, setPlanFilterType] = useState<'All' | 'Service Provider' | 'Material Supplier'>('All');
   const [selectedPlanId, setSelectedPlanId] = useState<string>('SP-3');
@@ -346,7 +382,7 @@ export const AdminCategoryRateSection: React.FC<Props> = ({ onShowToast, onExpor
 
   return (
     <div className="space-y-4">
-      {/* Header + Top KPI Strip (image copy 60.png) */}
+      {/* Header + 6 Icon KPI Cards + 10 Stacked Sub-Module Tabs (image copy 60.png - 69.png) */}
       <div className="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -354,11 +390,11 @@ export const AdminCategoryRateSection: React.FC<Props> = ({ onShowToast, onExpor
               Category &amp; Rate Management
             </h1>
             <p className="text-xs text-slate-500 mt-0.5">
-              Manage Categories, Service &amp; Material Items, Units, Scope, L1 Base Rates (+10% Cap), Providers, Suppliers &amp; Subscription Plans — All in One Place
+              Manage Categories, Service &amp; Material Items, Units, Scope, Rates, Providers, Suppliers and Subscription Plans — All in One Place
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <label className="px-3.5 py-2 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer">
+            <label className="px-3.5 py-2 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-xs">
               <Upload className="w-3.5 h-3.5" />
               <span>Import Excel</span>
               <input type="file" accept=".csv,.xlsx,.xls" onChange={handleImportCsv} className="hidden" />
@@ -389,25 +425,33 @@ export const AdminCategoryRateSection: React.FC<Props> = ({ onShowToast, onExpor
           </div>
         </div>
 
-        {/* 6 KPI Summary Cards */}
+        {/* 6 Top KPI Cards with Left Icon Badges (image copy 60.png) */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
           {[
-            { label: 'Categories', value: String(categories.length), cls: 'bg-blue-50/70 border-blue-100 text-[#1E3A8A]' },
-            { label: 'Rate Items', value: String(rateItems.length), cls: 'bg-rose-50/70 border-rose-100 text-rose-800' },
-            { label: 'Service Providers', value: '1,248', cls: 'bg-emerald-50/70 border-emerald-100 text-emerald-800' },
-            { label: 'Material Suppliers', value: '316', cls: 'bg-amber-50/70 border-amber-100 text-amber-800' },
-            { label: 'Pending Approvals', value: String(submissions.filter((s) => s.status === 'Pending').length), cls: 'bg-purple-50/70 border-purple-100 text-purple-800' },
-            { label: 'Subscription Revenue', value: '₹12,48,000', cls: 'bg-sky-50/70 border-sky-100 text-sky-900' },
-          ].map((k) => (
-            <div key={k.label} className={`rounded-2xl p-3 border ${k.cls}`}>
-              <p className="text-lg font-extrabold">{k.value}</p>
-              <p className="text-[11px] font-semibold opacity-80">{k.label}</p>
-            </div>
-          ))}
+            { label: 'Categories', value: String(categories.length), icon: Layers, cardCls: 'bg-blue-50/70 border-blue-100', iconCls: 'bg-blue-100 text-[#2563EB]' },
+            { label: 'Rate Items', value: String(rateItems.length), icon: ListChecks, cardCls: 'bg-rose-50/70 border-rose-100', iconCls: 'bg-rose-100 text-rose-600' },
+            { label: 'Service Providers', value: '1,248', icon: Users, cardCls: 'bg-emerald-50/70 border-emerald-100', iconCls: 'bg-emerald-100 text-emerald-600' },
+            { label: 'Material Suppliers', value: '316', icon: Truck, cardCls: 'bg-amber-50/70 border-amber-100', iconCls: 'bg-amber-100 text-amber-600' },
+            { label: 'Pending Approvals', value: String(submissions.filter((s) => s.status === 'Pending').length), icon: CheckCircle2, cardCls: 'bg-purple-50/70 border-purple-100', iconCls: 'bg-purple-100 text-purple-600' },
+            { label: 'Subscription Revenue', value: '₹12,48,000', icon: IndianRupee, cardCls: 'bg-sky-50/70 border-sky-100', iconCls: 'bg-sky-100 text-sky-700' },
+          ].map((k) => {
+            const Icon = k.icon;
+            return (
+              <div key={k.label} className={`rounded-2xl p-3 border flex items-center gap-2.5 ${k.cardCls}`}>
+                <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${k.iconCls}`}>
+                  <Icon className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-base font-extrabold text-slate-900 truncate">{k.value}</p>
+                  <p className="text-[11px] font-semibold text-slate-600 truncate">{k.label}</p>
+                </div>
+              </div>
+            );
+          })}
         </div>
 
-        {/* 10 Internal Sub-Module Tabs (image copy 59.png & 60.png) */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-1">
+        {/* 10 Stacked Icon + Label Sub-Module Tabs (image copy 60.png - 69.png) */}
+        <div className="grid grid-cols-2 sm:grid-cols-5 lg:grid-cols-10 gap-2">
           {SUB_TABS.map((t) => {
             const Icon = t.icon;
             const active = activeTab === t.key;
@@ -416,14 +460,14 @@ export const AdminCategoryRateSection: React.FC<Props> = ({ onShowToast, onExpor
                 key={t.key}
                 type="button"
                 onClick={() => setActiveTab(t.key)}
-                className={`px-3 py-2.5 rounded-2xl border text-xs font-bold flex items-center gap-2 shrink-0 transition ${
+                className={`px-2 py-2.5 rounded-2xl border text-[11px] font-bold flex flex-col items-center justify-center gap-1.5 text-center transition ${
                   active
                     ? 'bg-[#2563EB] text-white border-[#2563EB] shadow-sm'
-                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-white'
+                    : 'bg-slate-50/70 text-slate-700 border-slate-200 hover:bg-white hover:border-blue-300'
                 }`}
               >
-                <Icon className="w-4 h-4 shrink-0" />
-                <span>{t.label}</span>
+                <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-white' : 'text-[#2563EB]'}`} />
+                <span className="leading-tight line-clamp-2">{t.label}</span>
               </button>
             );
           })}
@@ -435,7 +479,6 @@ export const AdminCategoryRateSection: React.FC<Props> = ({ onShowToast, onExpor
       {/* ============================================================ */}
       {activeTab === 'categories' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          {/* Left Category List (30 Categories) */}
           <div className="lg:col-span-4 bg-white rounded-3xl p-4 border border-slate-200 shadow-xs space-y-3">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-sm font-extrabold text-slate-900">
@@ -459,7 +502,7 @@ export const AdminCategoryRateSection: React.FC<Props> = ({ onShowToast, onExpor
                 className="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 text-xs"
               />
             </div>
-            <div className="space-y-1.5 max-h-[520px] overflow-y-auto pr-1">
+            <div className="space-y-2 max-h-[540px] overflow-y-auto pr-1">
               {filteredCategories.map((c) => {
                 const isSel = c.id === selectedCatId;
                 const count = rateItems.filter((r) => r.categoryId === c.id).length;
@@ -467,17 +510,24 @@ export const AdminCategoryRateSection: React.FC<Props> = ({ onShowToast, onExpor
                   <div
                     key={c.id}
                     onClick={() => setSelectedCatId(c.id)}
-                    className={`p-2.5 rounded-2xl border flex items-center justify-between gap-2 cursor-pointer transition ${
+                    className={`p-2.5 rounded-2xl border flex items-center justify-between gap-2.5 cursor-pointer transition ${
                       isSel ? 'border-[#2563EB] bg-blue-50/70' : 'border-slate-100 hover:bg-slate-50'
                     }`}
                   >
-                    <div className="min-w-0">
-                      <p className="text-xs font-extrabold text-slate-900 truncate">
-                        {c.order}. {c.name}
-                      </p>
-                      <p className="text-[11px] text-slate-500">
-                        {count} Items · {c.type}
-                      </p>
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <img
+                        src={c.image}
+                        alt={c.name}
+                        className="w-10 h-10 rounded-xl object-cover border border-slate-200 shrink-0 bg-white"
+                      />
+                      <div className="min-w-0">
+                        <p className="text-xs font-extrabold text-slate-900 truncate">
+                          {c.order}. {c.name}
+                        </p>
+                        <p className="text-[11px] text-slate-500">
+                          {count} Items · {c.type}
+                        </p>
+                      </div>
                     </div>
                     <input
                       type="checkbox"
@@ -488,7 +538,7 @@ export const AdminCategoryRateSection: React.FC<Props> = ({ onShowToast, onExpor
                           prev.map((x) => (x.id === c.id ? { ...x, active: !x.active } : x))
                         );
                       }}
-                      className="w-4 h-4 rounded text-emerald-600"
+                      className="w-4 h-4 rounded text-emerald-600 shrink-0"
                     />
                   </div>
                 );
@@ -496,14 +546,13 @@ export const AdminCategoryRateSection: React.FC<Props> = ({ onShowToast, onExpor
             </div>
           </div>
 
-          {/* Right Category-Wise Unified Panel */}
           <div className="lg:col-span-8 bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-4">
             <div className="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-slate-100">
               <div className="flex items-center gap-3">
                 <img
                   src={selectedCategory.image}
                   alt={selectedCategory.name}
-                  className="w-12 h-12 rounded-2xl object-cover border border-slate-200"
+                  className="w-14 h-14 rounded-2xl object-cover border border-slate-200 bg-white"
                 />
                 <div>
                   <div className="flex items-center gap-2">
@@ -511,7 +560,7 @@ export const AdminCategoryRateSection: React.FC<Props> = ({ onShowToast, onExpor
                       {selectedCategory.name}
                     </h2>
                     <span
-                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                      className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
                         selectedCategory.active
                           ? 'bg-emerald-100 text-emerald-800'
                           : 'bg-slate-200 text-slate-600'
@@ -535,32 +584,34 @@ export const AdminCategoryRateSection: React.FC<Props> = ({ onShowToast, onExpor
               </button>
             </div>
 
-            {/* Category Sub-Tabs */}
             <div className="flex flex-wrap gap-1.5">
               {[
-                { id: 'items' as const, label: `Rate Items (${selectedCatItems.length})` },
-                { id: 'units' as const, label: 'Units' },
-                { id: 'scope' as const, label: 'Scope' },
-                { id: 'l1' as const, label: 'L1 Base Rate' },
-                { id: 'loc' as const, label: 'Location Rates' },
-                { id: 'plans' as const, label: 'Subscription Plans' },
-              ].map((st) => (
-                <button
-                  key={st.id}
-                  type="button"
-                  onClick={() => setCatSubTab(st.id)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
-                    catSubTab === st.id
-                      ? 'bg-[#1E3A8A] text-white'
-                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                  }`}
-                >
-                  {st.label}
-                </button>
-              ))}
+                { id: 'items' as const, label: `Rate Items (${selectedCatItems.length})`, icon: ListChecks },
+                { id: 'units' as const, label: 'Units', icon: Ruler },
+                { id: 'scope' as const, label: 'Scope', icon: ClipboardCheck },
+                { id: 'l1' as const, label: 'L1 Base Rate', icon: IndianRupee },
+                { id: 'loc' as const, label: 'Location Rates', icon: MapPin },
+                { id: 'plans' as const, label: 'Subscription Plans', icon: CreditCard },
+              ].map((st) => {
+                const Icon = st.icon;
+                return (
+                  <button
+                    key={st.id}
+                    type="button"
+                    onClick={() => setCatSubTab(st.id)}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition ${
+                      catSubTab === st.id
+                        ? 'bg-[#2563EB] text-white'
+                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                    }`}
+                  >
+                    <Icon className="w-3.5 h-3.5" />
+                    <span>{st.label}</span>
+                  </button>
+                );
+              })}
             </div>
 
-            {/* Category Items Table */}
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs min-w-[620px]">
                 <thead>
@@ -580,7 +631,11 @@ export const AdminCategoryRateSection: React.FC<Props> = ({ onShowToast, onExpor
                       <td className="py-2.5 text-slate-500">{idx + 1}</td>
                       <td className="font-bold text-slate-900">{item.name}</td>
                       <td>{item.unit}</td>
-                      <td>{item.scope}</td>
+                      <td>
+                        <span className={`px-2 py-0.5 rounded-full border text-[10px] font-bold ${scopeBadgeClass(item.scope)}`}>
+                          {item.scope}
+                        </span>
+                      </td>
                       <td className="font-bold">₹{item.l1Rate.toLocaleString('en-IN')}</td>
                       <td className="font-extrabold text-[#2563EB]">
                         ₹{item.maxRate.toLocaleString('en-IN')}
@@ -610,7 +665,7 @@ export const AdminCategoryRateSection: React.FC<Props> = ({ onShowToast, onExpor
                 Service &amp; Material Items ({filteredRateItems.length})
               </h2>
               <p className="text-xs text-slate-500">
-                6 Core + 2 Turnkey/Bulk items per category with automatic +10% maximum permissible cap.
+                Create and manage service items and material items for each category with L1 base rate and maximum rate (+10%).
               </p>
             </div>
             <button
@@ -654,6 +709,53 @@ export const AdminCategoryRateSection: React.FC<Props> = ({ onShowToast, onExpor
             />
           </div>
 
+          {/* Category Summary Strip with Icon Cards (image copy 61.png) */}
+          {itemFilterCat !== 'All' && (() => {
+            const cat = categories.find((c) => c.id === itemFilterCat) || categories[0];
+            const coreCount = filteredRateItems.filter((i) => i.itemType === 'Core').length;
+            const bulkCount = filteredRateItems.length - coreCount;
+            const l1Sum = filteredRateItems.reduce((s, i) => s + i.l1Rate, 0);
+            return (
+              <div className="grid grid-cols-2 sm:grid-cols-6 gap-2.5 p-3 rounded-2xl bg-slate-50 border border-slate-200/80 items-center">
+                <div className="col-span-2 flex items-center gap-2.5">
+                  <img src={cat.image} alt={cat.name} className="w-11 h-11 rounded-xl object-cover border border-slate-200 bg-white" />
+                  <div>
+                    <p className="text-xs font-extrabold text-slate-900">{cat.name}</p>
+                    <p className="text-[10px] text-slate-500 line-clamp-1">{cat.description}</p>
+                  </div>
+                </div>
+                <div className="p-2 rounded-xl bg-blue-50 border border-blue-100 flex items-center gap-2">
+                  <Wrench className="w-4 h-4 text-[#2563EB]" />
+                  <div>
+                    <p className="text-xs font-extrabold">{coreCount}</p>
+                    <p className="text-[10px] text-slate-500">Core Items</p>
+                  </div>
+                </div>
+                <div className="p-2 rounded-xl bg-purple-50 border border-purple-100 flex items-center gap-2">
+                  <Package className="w-4 h-4 text-purple-600" />
+                  <div>
+                    <p className="text-xs font-extrabold">{bulkCount}</p>
+                    <p className="text-[10px] text-slate-500">Turnkey/Bulk</p>
+                  </div>
+                </div>
+                <div className="p-2 rounded-xl bg-amber-50 border border-amber-100 flex items-center gap-2">
+                  <IndianRupee className="w-4 h-4 text-amber-600" />
+                  <div>
+                    <p className="text-xs font-extrabold">₹{l1Sum.toLocaleString('en-IN')}</p>
+                    <p className="text-[10px] text-slate-500">L1 Base Value</p>
+                  </div>
+                </div>
+                <div className="p-2 rounded-xl bg-rose-50 border border-rose-100 flex items-center gap-2">
+                  <TrendingUp className="w-4 h-4 text-rose-600" />
+                  <div>
+                    <p className="text-xs font-extrabold">₹{(l1Sum * 1.1).toLocaleString('en-IN')}</p>
+                    <p className="text-[10px] text-slate-500">Max (+10%)</p>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
+
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs min-w-[680px]">
               <thead>
@@ -673,13 +775,18 @@ export const AdminCategoryRateSection: React.FC<Props> = ({ onShowToast, onExpor
                   <tr key={item.id} className="hover:bg-slate-50">
                     <td className="py-2.5 font-mono text-[11px] text-slate-500">{item.code}</td>
                     <td>
-                      <span className="px-2 py-0.5 rounded-full bg-blue-50 text-[#2563EB] text-[10px] font-bold">
+                      <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${item.itemType === 'Bulk' ? 'bg-amber-50 text-amber-700' : 'bg-blue-50 text-[#2563EB]'}`}>
+                        {item.itemType === 'Bulk' ? <Package className="w-3 h-3" /> : <Wrench className="w-3 h-3" />}
                         {item.itemType}
                       </span>
                     </td>
                     <td className="font-bold text-slate-900">{item.name}</td>
                     <td>{item.unit}</td>
-                    <td>{item.scope}</td>
+                    <td>
+                      <span className={`px-2 py-0.5 rounded-full border text-[10px] font-bold ${scopeBadgeClass(item.scope)}`}>
+                        {item.scope}
+                      </span>
+                    </td>
                     <td className="font-bold">₹{item.l1Rate.toLocaleString('en-IN')}</td>
                     <td className="font-extrabold text-emerald-700">
                       ₹{item.maxRate.toLocaleString('en-IN')}
@@ -691,7 +798,7 @@ export const AdminCategoryRateSection: React.FC<Props> = ({ onShowToast, onExpor
                           setRateItems((prev) => prev.filter((x) => x.id !== item.id));
                           onShowToast(`Removed item ${item.name}`);
                         }}
-                        className="p-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-100"
+                        className="p-1.5 rounded-lg bg-[#EF4444] text-white hover:bg-red-700"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -705,351 +812,433 @@ export const AdminCategoryRateSection: React.FC<Props> = ({ onShowToast, onExpor
       )}
 
       {/* ============================================================ */}
-      {/* TAB 3: MEASUREMENT UNITS (image copy 72.png) */}
+      {/* TAB 3: MEASUREMENT UNITS (image copy 62.png & 72.png) */}
       {/* ============================================================ */}
       {activeTab === 'units' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          <div className="lg:col-span-8 bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-3">
-            <h2 className="text-base font-extrabold text-slate-900">
-              Measurement Units ({units.length})
-            </h2>
-            <input
-              type="text"
-              value={unitSearch}
-              onChange={(e) => setUnitSearch(e.target.value)}
-              placeholder="Search unit (e.g. Sq. ft., Kg, Day...)"
-              className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs"
-            />
-            <div className="overflow-x-auto max-h-[440px]">
-              <table className="w-full text-left text-xs min-w-[460px]">
-                <thead>
-                  <tr className="border-b border-slate-200 text-slate-500 uppercase text-[10px]">
-                    <th className="py-2">Unit Name</th>
-                    <th>Code</th>
-                    <th>Type</th>
-                    <th>Status</th>
-                    <th>Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {units
-                    .filter((u) => u.name.toLowerCase().includes(unitSearch.toLowerCase()))
-                    .map((u) => (
-                      <tr key={u.id}>
-                        <td className="py-2.5 font-bold text-slate-900">{u.name}</td>
-                        <td className="font-mono text-slate-600">{u.code}</td>
-                        <td>
-                          <span className="px-2 py-0.5 rounded-full bg-blue-50 text-[#2563EB] text-[10px] font-bold">
-                            {u.type}
-                          </span>
-                        </td>
-                        <td>
-                          <span
-                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                              u.active ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
-                            }`}
-                          >
-                            {u.active ? 'Active' : 'Inactive'}
-                          </span>
-                        </td>
-                        <td className="flex items-center gap-1.5 py-2">
-                          <button
-                            type="button"
-                            onClick={() => setUnitForm(u)}
-                            className="p-1.5 rounded-lg bg-blue-50 text-[#2563EB]"
-                          >
-                            <Edit3 className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setUnits((prev) => prev.filter((x) => x.id !== u.id))}
-                            className="p-1.5 rounded-lg bg-red-50 text-red-600"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                </tbody>
-              </table>
-            </div>
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {[
+              { label: 'Total Units', value: units.length, icon: Layers, cls: 'bg-blue-50 border-blue-100 text-[#2563EB]' },
+              { label: 'Active Units', value: units.filter((u) => u.active).length, icon: CheckCircle2, cls: 'bg-emerald-50 border-emerald-100 text-emerald-600' },
+              { label: 'Inactive Units', value: units.filter((u) => !u.active).length, icon: PauseCircle, cls: 'bg-amber-50 border-amber-100 text-amber-600' },
+              { label: 'Recently Added', value: 0, icon: Plus, cls: 'bg-purple-50 border-purple-100 text-purple-600' },
+            ].map((k) => {
+              const Icon = k.icon;
+              return (
+                <div key={k.label} className={`rounded-2xl p-3.5 border flex items-center gap-3 ${k.cls}`}>
+                  <div className="w-9 h-9 rounded-xl bg-white/80 flex items-center justify-center">
+                    <Icon className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <p className="text-lg font-extrabold text-slate-900">{k.value}</p>
+                    <p className="text-[11px] font-semibold text-slate-600">{k.label}</p>
+                  </div>
+                </div>
+              );
+            })}
           </div>
 
-          <form
-            onSubmit={handleSaveUnit}
-            className="lg:col-span-4 bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-3 h-fit"
-          >
-            <h3 className="text-sm font-extrabold text-slate-900">Add / Edit Unit</h3>
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Unit Name *</label>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div className="lg:col-span-8 bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-3">
+              <h2 className="text-base font-extrabold text-slate-900">
+                Measurement Units ({units.length})
+              </h2>
               <input
                 type="text"
-                required
-                value={unitForm.name}
-                onChange={(e) => setUnitForm({ ...unitForm, name: e.target.value })}
-                placeholder="e.g. Square Feet"
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
+                value={unitSearch}
+                onChange={(e) => setUnitSearch(e.target.value)}
+                placeholder="Search unit (e.g. Sq. ft., Kg, Day...)"
+                className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs"
               />
+              <div className="overflow-x-auto max-h-[440px]">
+                <table className="w-full text-left text-xs min-w-[460px]">
+                  <thead>
+                    <tr className="border-b border-slate-200 text-slate-500 uppercase text-[10px]">
+                      <th className="py-2">Unit Name</th>
+                      <th>Code</th>
+                      <th>Type</th>
+                      <th>Status</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {units
+                      .filter((u) => u.name.toLowerCase().includes(unitSearch.toLowerCase()))
+                      .map((u) => (
+                        <tr key={u.id}>
+                          <td className="py-2.5 font-bold text-slate-900">{u.name}</td>
+                          <td className="font-mono text-slate-600">{u.code}</td>
+                          <td>
+                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${unitTypeClass(u.type)}`}>
+                              {u.type}
+                            </span>
+                          </td>
+                          <td>
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                u.active ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+                              }`}
+                            >
+                              {u.active ? 'Active' : 'Inactive'}
+                            </span>
+                          </td>
+                          <td className="flex items-center gap-1.5 py-2">
+                            <button
+                              type="button"
+                              onClick={() => setUnitForm(u)}
+                              className="p-1.5 rounded-lg bg-blue-50 text-[#2563EB]"
+                            >
+                              <Edit3 className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setUnits((prev) => prev.filter((x) => x.id !== u.id))}
+                              className="p-1.5 rounded-lg bg-red-50 text-red-600"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Unit Code *</label>
-              <input
-                type="text"
-                required
-                value={unitForm.code}
-                onChange={(e) => setUnitForm({ ...unitForm, code: e.target.value })}
-                placeholder="e.g. SQFT"
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Unit Type</label>
-              <select
-                value={unitForm.type}
-                onChange={(e) => setUnitForm({ ...unitForm, type: e.target.value as any })}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white"
-              >
-                {['Area', 'Length', 'Volume', 'Time', 'Service', 'Weight', 'Quantity'].map((t) => (
-                  <option key={t} value={t}>
-                    {t}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <button
-              type="submit"
-              className="w-full py-2.5 rounded-xl bg-[#2563EB] text-white text-xs font-bold"
+
+            <form
+              onSubmit={handleSaveUnit}
+              className="lg:col-span-4 bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-3 h-fit"
             >
-              Save Unit
-            </button>
-          </form>
+              <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
+                <Ruler className="w-4 h-4 text-[#2563EB]" /> Add / Edit Unit
+              </h3>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Unit Name *</label>
+                <input
+                  type="text"
+                  required
+                  value={unitForm.name}
+                  onChange={(e) => setUnitForm({ ...unitForm, name: e.target.value })}
+                  placeholder="e.g. Square Feet"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Unit Code *</label>
+                <input
+                  type="text"
+                  required
+                  value={unitForm.code}
+                  onChange={(e) => setUnitForm({ ...unitForm, code: e.target.value })}
+                  placeholder="e.g. SQFT"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Unit Type</label>
+                <select
+                  value={unitForm.type}
+                  onChange={(e) => setUnitForm({ ...unitForm, type: e.target.value as any })}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white"
+                >
+                  {['Area', 'Length', 'Volume', 'Time', 'Service', 'Weight', 'Quantity'].map((t) => (
+                    <option key={t} value={t}>
+                      {t}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <button
+                type="submit"
+                className="w-full py-2.5 rounded-xl bg-[#2563EB] text-white text-xs font-bold"
+              >
+                Save Unit
+              </button>
+            </form>
+          </div>
         </div>
       )}
 
       {/* ============================================================ */}
-      {/* TAB 4: SCOPE MASTER (image copy 71.png) */}
+      {/* TAB 4: SCOPE MASTER (image copy 63.png & 71.png) */}
       {/* ============================================================ */}
       {activeTab === 'scope' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          <div className="lg:col-span-8 bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-3">
-            <h2 className="text-base font-extrabold text-slate-900">
-              Scope Master ({scopes.length})
-            </h2>
-            <input
-              type="text"
-              value={scopeSearch}
-              onChange={(e) => setScopeSearch(e.target.value)}
-              placeholder="Search scope (e.g. Labour Only, Turnkey...)"
-              className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs"
-            />
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs min-w-[540px]">
-                <thead>
-                  <tr className="border-b border-slate-200 text-slate-500 uppercase text-[10px]">
-                    <th className="py-2">Scope Name</th>
-                    <th>Code</th>
-                    <th>Description / Inclusions</th>
-                    <th>Status</th>
-                    <th>Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {scopes
-                    .filter((s) => s.name.toLowerCase().includes(scopeSearch.toLowerCase()))
-                    .map((s) => (
-                      <tr key={s.id}>
-                        <td className="py-2.5 font-bold text-slate-900">{s.name}</td>
-                        <td className="font-mono text-slate-600">{s.code}</td>
-                        <td className="text-slate-600">{s.description}</td>
-                        <td>
-                          <span
-                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                              s.active ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
-                            }`}
-                          >
-                            {s.active ? 'Active' : 'Inactive'}
-                          </span>
-                        </td>
-                        <td className="flex items-center gap-1.5 py-2">
-                          <button
-                            type="button"
-                            onClick={() => setScopeForm(s)}
-                            className="p-1.5 rounded-lg bg-blue-50 text-[#2563EB]"
-                          >
-                            <Edit3 className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setScopes((prev) => prev.filter((x) => x.id !== s.id))}
-                            className="p-1.5 rounded-lg bg-red-50 text-red-600"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                </tbody>
-              </table>
-            </div>
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {[
+              { label: 'Total Scope Types', value: scopes.length, icon: Layers, cls: 'bg-blue-50 border-blue-100 text-[#2563EB]' },
+              { label: 'Active', value: scopes.filter((s) => s.active).length, icon: CheckCircle2, cls: 'bg-emerald-50 border-emerald-100 text-emerald-600' },
+              { label: 'Inactive', value: scopes.filter((s) => !s.active).length, icon: PauseCircle, cls: 'bg-amber-50 border-amber-100 text-amber-600' },
+              { label: 'Recently Added', value: 0, icon: Plus, cls: 'bg-purple-50 border-purple-100 text-purple-600' },
+            ].map((k) => {
+              const Icon = k.icon;
+              return (
+                <div key={k.label} className={`rounded-2xl p-3.5 border flex items-center gap-3 ${k.cls}`}>
+                  <div className="w-9 h-9 rounded-xl bg-white/80 flex items-center justify-center">
+                    <Icon className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <p className="text-lg font-extrabold text-slate-900">{k.value}</p>
+                    <p className="text-[11px] font-semibold text-slate-600">{k.label}</p>
+                  </div>
+                </div>
+              );
+            })}
           </div>
 
-          <form
-            onSubmit={handleSaveScope}
-            className="lg:col-span-4 bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-3 h-fit"
-          >
-            <h3 className="text-sm font-extrabold text-slate-900">Add / Edit Scope</h3>
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Scope Name *</label>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div className="lg:col-span-8 bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-3">
+              <h2 className="text-base font-extrabold text-slate-900">
+                Scope Master ({scopes.length})
+              </h2>
               <input
                 type="text"
-                required
-                value={scopeForm.name}
-                onChange={(e) => setScopeForm({ ...scopeForm, name: e.target.value })}
-                placeholder="e.g. Labour Only"
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
+                value={scopeSearch}
+                onChange={(e) => setScopeSearch(e.target.value)}
+                placeholder="Search scope (e.g. Labour Only, Turnkey...)"
+                className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs"
               />
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs min-w-[540px]">
+                  <thead>
+                    <tr className="border-b border-slate-200 text-slate-500 uppercase text-[10px]">
+                      <th className="py-2">Scope Name</th>
+                      <th>Code</th>
+                      <th>Description / Inclusions</th>
+                      <th>Status</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {scopes
+                      .filter((s) => s.name.toLowerCase().includes(scopeSearch.toLowerCase()))
+                      .map((s) => (
+                        <tr key={s.id}>
+                          <td className="py-2.5 font-bold text-slate-900">{s.name}</td>
+                          <td className="font-mono text-slate-600">{s.code}</td>
+                          <td className="text-slate-600">{s.description}</td>
+                          <td>
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                s.active ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+                              }`}
+                            >
+                              {s.active ? 'Active' : 'Inactive'}
+                            </span>
+                          </td>
+                          <td className="flex items-center gap-1.5 py-2">
+                            <button
+                              type="button"
+                              onClick={() => setScopeForm(s)}
+                              className="p-1.5 rounded-lg bg-blue-50 text-[#2563EB]"
+                            >
+                              <Edit3 className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setScopes((prev) => prev.filter((x) => x.id !== s.id))}
+                              className="p-1.5 rounded-lg bg-red-50 text-red-600"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Scope Code *</label>
-              <input
-                type="text"
-                required
-                value={scopeForm.code}
-                onChange={(e) => setScopeForm({ ...scopeForm, code: e.target.value })}
-                placeholder="e.g. LAB"
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
-                Description / Inclusions
-              </label>
-              <textarea
-                rows={3}
-                value={scopeForm.description}
-                onChange={(e) => setScopeForm({ ...scopeForm, description: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
-              />
-            </div>
-            <button
-              type="submit"
-              className="w-full py-2.5 rounded-xl bg-[#2563EB] text-white text-xs font-bold"
+
+            <form
+              onSubmit={handleSaveScope}
+              className="lg:col-span-4 bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-3 h-fit"
             >
-              Save Scope
-            </button>
-          </form>
+              <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
+                <ClipboardCheck className="w-4 h-4 text-[#2563EB]" /> Add / Edit Scope
+              </h3>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Scope Name *</label>
+                <input
+                  type="text"
+                  required
+                  value={scopeForm.name}
+                  onChange={(e) => setScopeForm({ ...scopeForm, name: e.target.value })}
+                  placeholder="e.g. Labour Only"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Scope Code *</label>
+                <input
+                  type="text"
+                  required
+                  value={scopeForm.code}
+                  onChange={(e) => setScopeForm({ ...scopeForm, code: e.target.value })}
+                  placeholder="e.g. LAB"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Description / Inclusions
+                </label>
+                <textarea
+                  rows={3}
+                  value={scopeForm.description}
+                  onChange={(e) => setScopeForm({ ...scopeForm, description: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
+                />
+              </div>
+              <button
+                type="submit"
+                className="w-full py-2.5 rounded-xl bg-[#2563EB] text-white text-xs font-bold"
+              >
+                Save Scope
+              </button>
+            </form>
+          </div>
         </div>
       )}
 
       {/* ============================================================ */}
-      {/* TAB 5: L1 BASE RATES (image copy 70.png) */}
+      {/* TAB 5: L1 BASE RATES (image copy 64.png & 70.png) */}
       {/* ============================================================ */}
       {activeTab === 'l1_rates' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          <div className="lg:col-span-8 bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-3">
-            <h2 className="text-base font-extrabold text-slate-900">
-              L1 Base Rate Management (Auto +10% Max Cap)
-            </h2>
-            <div className="overflow-x-auto max-h-[460px]">
-              <table className="w-full text-left text-xs min-w-[580px]">
-                <thead>
-                  <tr className="border-b border-slate-200 text-slate-500 uppercase text-[10px]">
-                    <th className="py-2">Item / Service Name</th>
-                    <th>Unit</th>
-                    <th>Scope</th>
-                    <th>L1 Base (₹)</th>
-                    <th>Max (+10%)</th>
-                    <th>Edit</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {rateItems.slice(0, 24).map((item) => (
-                    <tr
-                      key={item.id}
-                      onClick={() => {
-                        setL1SelectedItemId(item.id);
-                        setL1RateDraft(item.l1Rate);
-                        setL1UnitDraft(item.unit);
-                        setL1ScopeDraft(item.scope);
-                      }}
-                      className={`cursor-pointer ${
-                        l1SelectedItemId === item.id ? 'bg-blue-50/70' : 'hover:bg-slate-50'
-                      }`}
-                    >
-                      <td className="py-2.5 font-bold text-slate-900">{item.name}</td>
-                      <td>{item.unit}</td>
-                      <td>{item.scope}</td>
-                      <td className="font-bold">₹{item.l1Rate.toLocaleString('en-IN')}</td>
-                      <td className="font-extrabold text-emerald-700">
-                        ₹{item.maxRate.toLocaleString('en-IN')}
-                      </td>
-                      <td>
-                        <Edit3 className="w-3.5 h-3.5 text-[#2563EB]" />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {[
+              { label: 'Total Rate Items', value: rateItems.length, icon: Layers, cls: 'bg-blue-50 border-blue-100 text-[#2563EB]' },
+              { label: 'Active Rates', value: rateItems.filter((r) => r.active).length, icon: CheckCircle2, cls: 'bg-emerald-50 border-emerald-100 text-emerald-600' },
+              { label: 'Inactive Rates', value: rateItems.filter((r) => !r.active).length, icon: PauseCircle, cls: 'bg-amber-50 border-amber-100 text-amber-600' },
+              { label: 'Total L1 Rate Value', value: '₹18,76,400', icon: TrendingUp, cls: 'bg-rose-50 border-rose-100 text-rose-600' },
+            ].map((k) => {
+              const Icon = k.icon;
+              return (
+                <div key={k.label} className={`rounded-2xl p-3.5 border flex items-center gap-3 ${k.cls}`}>
+                  <div className="w-9 h-9 rounded-xl bg-white/80 flex items-center justify-center">
+                    <Icon className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <p className="text-lg font-extrabold text-slate-900">{k.value}</p>
+                    <p className="text-[11px] font-semibold text-slate-600">{k.label}</p>
+                  </div>
+                </div>
+              );
+            })}
           </div>
 
-          <form
-            onSubmit={handleSaveL1Rate}
-            className="lg:col-span-4 bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-3 h-fit"
-          >
-            <h3 className="text-sm font-extrabold text-slate-900">Add / Edit L1 Base Rate</h3>
-            <p className="text-xs font-semibold text-[#2563EB]">
-              {rateItems.find((i) => i.id === l1SelectedItemId)?.name}
-            </p>
-            <div className="grid grid-cols-2 gap-2.5">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  L1 Base Rate (₹)
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div className="lg:col-span-8 bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-3">
+              <h2 className="text-base font-extrabold text-slate-900">
+                L1 Base Rate Management (Auto +10% Max Cap)
+              </h2>
+              <div className="overflow-x-auto max-h-[460px]">
+                <table className="w-full text-left text-xs min-w-[580px]">
+                  <thead>
+                    <tr className="border-b border-slate-200 text-slate-500 uppercase text-[10px]">
+                      <th className="py-2">Item / Service Name</th>
+                      <th>Unit</th>
+                      <th>Scope</th>
+                      <th>L1 Base (₹)</th>
+                      <th>Max (+10%)</th>
+                      <th>Edit</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {rateItems.slice(0, 24).map((item) => (
+                      <tr
+                        key={item.id}
+                        onClick={() => {
+                          setL1SelectedItemId(item.id);
+                          setL1RateDraft(item.l1Rate);
+                          setL1UnitDraft(item.unit);
+                          setL1ScopeDraft(item.scope);
+                        }}
+                        className={`cursor-pointer ${
+                          l1SelectedItemId === item.id ? 'bg-blue-50/70' : 'hover:bg-slate-50'
+                        }`}
+                      >
+                        <td className="py-2.5 font-bold text-slate-900">{item.name}</td>
+                        <td>{item.unit}</td>
+                        <td>
+                          <span className={`px-2 py-0.5 rounded-full border text-[10px] font-bold ${scopeBadgeClass(item.scope)}`}>
+                            {item.scope}
+                          </span>
+                        </td>
+                        <td className="font-bold">₹{item.l1Rate.toLocaleString('en-IN')}</td>
+                        <td className="font-extrabold text-emerald-700">
+                          ₹{item.maxRate.toLocaleString('en-IN')}
+                        </td>
+                        <td>
+                          <Edit3 className="w-3.5 h-3.5 text-[#2563EB]" />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <form
+              onSubmit={handleSaveL1Rate}
+              className="lg:col-span-4 bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-3 h-fit"
+            >
+              <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
+                <IndianRupee className="w-4 h-4 text-[#2563EB]" /> Add / Edit L1 Base Rate
+              </h3>
+              <p className="text-xs font-semibold text-[#2563EB]">
+                {rateItems.find((i) => i.id === l1SelectedItemId)?.name}
+              </p>
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    L1 Base Rate (₹)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.5"
+                    value={l1RateDraft}
+                    onChange={(e) => setL1RateDraft(Number(e.target.value) || 0)}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold"
+                  />
+                </div>
+                <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
+                  <p className="text-[10px] font-bold text-emerald-700">Max Rate (L1 + 10%)</p>
+                  <p className="text-base font-extrabold text-emerald-900">
+                    ₹{(l1RateDraft * 1.1).toFixed(2)}
+                  </p>
+                </div>
+              </div>
+
+              <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+                <label className="block text-xs font-bold text-slate-700">
+                  Test Partner Submitted Rate (₹)
                 </label>
                 <input
                   type="number"
-                  step="0.5"
-                  value={l1RateDraft}
-                  onChange={(e) => setL1RateDraft(Number(e.target.value) || 0)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold"
+                  value={testPartnerRate}
+                  onChange={(e) => setTestPartnerRate(Number(e.target.value) || 0)}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white"
                 />
+                {testPartnerRate <= l1RateDraft * 1.1 ? (
+                  <p className="text-[11px] font-bold text-emerald-700 flex items-center gap-1">
+                    <CheckCircle2 className="w-3.5 h-3.5" /> Rate within permissible limit
+                  </p>
+                ) : (
+                  <p className="text-[11px] font-bold text-red-600 flex items-center gap-1">
+                    <AlertTriangle className="w-3.5 h-3.5" /> Exceeds +10% cap — blocked
+                  </p>
+                )}
               </div>
-              <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
-                <p className="text-[10px] font-bold text-emerald-700">Max Rate (L1 + 10%)</p>
-                <p className="text-base font-extrabold text-emerald-900">
-                  ₹{(l1RateDraft * 1.1).toFixed(2)}
-                </p>
-              </div>
-            </div>
 
-            <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
-              <label className="block text-xs font-bold text-slate-700">
-                Test Partner Submitted Rate (₹)
-              </label>
-              <input
-                type="number"
-                value={testPartnerRate}
-                onChange={(e) => setTestPartnerRate(Number(e.target.value) || 0)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white"
-              />
-              {testPartnerRate <= l1RateDraft * 1.1 ? (
-                <p className="text-[11px] font-bold text-emerald-700 flex items-center gap-1">
-                  <CheckCircle2 className="w-3.5 h-3.5" /> Rate within permissible limit
-                </p>
-              ) : (
-                <p className="text-[11px] font-bold text-red-600 flex items-center gap-1">
-                  <AlertTriangle className="w-3.5 h-3.5" /> Exceeds +10% cap — blocked from publication
-                </p>
-              )}
-            </div>
-
-            <button
-              type="submit"
-              className="w-full py-2.5 rounded-xl bg-[#2563EB] text-white text-xs font-bold"
-            >
-              Save L1 Rate
-            </button>
-          </form>
+              <button
+                type="submit"
+                className="w-full py-2.5 rounded-xl bg-[#2563EB] text-white text-xs font-bold"
+              >
+                Save L1 Rate
+              </button>
+            </form>
+          </div>
         </div>
       )}
 
@@ -1057,100 +1246,128 @@ export const AdminCategoryRateSection: React.FC<Props> = ({ onShowToast, onExpor
       {/* TAB 6: LOCATION-WISE RATES (image copy 65.png) */}
       {/* ============================================================ */}
       {activeTab === 'location_rates' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          <div className="lg:col-span-8 bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-3">
-            <h2 className="text-base font-extrabold text-slate-900">
-              Location-wise Rate Management ({locationRates.length})
-            </h2>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs min-w-[600px]">
-                <thead>
-                  <tr className="border-b border-slate-200 text-slate-500 uppercase text-[10px]">
-                    <th className="py-2">Location (State / City / PIN)</th>
-                    <th>Item</th>
-                    <th>Unit</th>
-                    <th>L1 Base (₹)</th>
-                    <th>Max (+10%)</th>
-                    <th>Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {locationRates.map((loc) => (
-                    <tr key={loc.id}>
-                      <td className="py-2.5 font-bold text-slate-900">
-                        {loc.state} / {loc.city} ({loc.pinCode})
-                      </td>
-                      <td>{loc.itemName}</td>
-                      <td>{loc.unit}</td>
-                      <td className="font-bold">₹{loc.l1Rate}</td>
-                      <td className="font-extrabold text-emerald-700">₹{loc.maxRate}</td>
-                      <td>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setLocationRates((prev) => prev.filter((x) => x.id !== loc.id))
-                          }
-                          className="p-1.5 rounded-lg bg-red-50 text-red-600"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+            {[
+              { label: 'States', value: '12', icon: Globe, cls: 'bg-blue-50 border-blue-100 text-[#2563EB]' },
+              { label: 'Districts', value: '56', icon: Building2, cls: 'bg-purple-50 border-purple-100 text-purple-600' },
+              { label: 'Cities', value: '124', icon: MapPin, cls: 'bg-emerald-50 border-emerald-100 text-emerald-600' },
+              { label: 'PIN Codes', value: '386', icon: MapPin, cls: 'bg-amber-50 border-amber-100 text-amber-600' },
+              { label: 'Location Rates', value: String(locationRates.length), icon: Layers, cls: 'bg-rose-50 border-rose-100 text-rose-600' },
+            ].map((k) => {
+              const Icon = k.icon;
+              return (
+                <div key={k.label} className={`rounded-2xl p-3 border flex items-center gap-2.5 ${k.cls}`}>
+                  <div className="w-8 h-8 rounded-xl bg-white/80 flex items-center justify-center shrink-0">
+                    <Icon className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <p className="text-base font-extrabold text-slate-900">{k.value}</p>
+                    <p className="text-[11px] font-semibold text-slate-600">{k.label}</p>
+                  </div>
+                </div>
+              );
+            })}
           </div>
 
-          <form
-            onSubmit={handleSaveLocationRate}
-            className="lg:col-span-4 bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-3 h-fit"
-          >
-            <h3 className="text-sm font-extrabold text-slate-900">Add / Edit Location Rate</h3>
-            <input
-              type="text"
-              value={locForm.state}
-              onChange={(e) => setLocForm({ ...locForm, state: e.target.value })}
-              placeholder="State"
-              className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
-            />
-            <div className="grid grid-cols-2 gap-2">
-              <input
-                type="text"
-                value={locForm.city}
-                onChange={(e) => setLocForm({ ...locForm, city: e.target.value })}
-                placeholder="City / Area"
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
-              />
-              <input
-                type="text"
-                value={locForm.pinCode}
-                onChange={(e) => setLocForm({ ...locForm, pinCode: e.target.value })}
-                placeholder="PIN Code"
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
-              />
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div className="lg:col-span-8 bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-3">
+              <h2 className="text-base font-extrabold text-slate-900">
+                Location-wise Rate Management ({locationRates.length})
+              </h2>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs min-w-[600px]">
+                  <thead>
+                    <tr className="border-b border-slate-200 text-slate-500 uppercase text-[10px]">
+                      <th className="py-2">Location (State / City / PIN)</th>
+                      <th>Item</th>
+                      <th>Unit</th>
+                      <th>L1 Base (₹)</th>
+                      <th>Max (+10%)</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {locationRates.map((loc) => (
+                      <tr key={loc.id}>
+                        <td className="py-2.5 font-bold text-slate-900 flex items-center gap-1.5">
+                          <MapPin className="w-3.5 h-3.5 text-[#2563EB] shrink-0" />
+                          <span>{loc.state} / {loc.city} ({loc.pinCode})</span>
+                        </td>
+                        <td>{loc.itemName}</td>
+                        <td>{loc.unit}</td>
+                        <td className="font-bold">₹{loc.l1Rate}</td>
+                        <td className="font-extrabold text-emerald-700">₹{loc.maxRate}</td>
+                        <td>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setLocationRates((prev) => prev.filter((x) => x.id !== loc.id))
+                            }
+                            className="p-1.5 rounded-lg bg-red-50 text-red-600"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
-                Local L1 Rate (₹)
-              </label>
-              <input
-                type="number"
-                value={locForm.l1Rate}
-                onChange={(e) => setLocForm({ ...locForm, l1Rate: Number(e.target.value) || 0 })}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold"
-              />
-              <p className="text-[11px] text-emerald-700 font-bold mt-1">
-                Max Cap (+10%): ₹{(locForm.l1Rate * 1.1).toFixed(2)}
-              </p>
-            </div>
-            <button
-              type="submit"
-              className="w-full py-2.5 rounded-xl bg-[#2563EB] text-white text-xs font-bold"
+
+            <form
+              onSubmit={handleSaveLocationRate}
+              className="lg:col-span-4 bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-3 h-fit"
             >
-              Save Location Rate
-            </button>
-          </form>
+              <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
+                <MapPin className="w-4 h-4 text-[#2563EB]" /> Add / Edit Location Rate
+              </h3>
+              <input
+                type="text"
+                value={locForm.state}
+                onChange={(e) => setLocForm({ ...locForm, state: e.target.value })}
+                placeholder="State"
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
+              />
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  type="text"
+                  value={locForm.city}
+                  onChange={(e) => setLocForm({ ...locForm, city: e.target.value })}
+                  placeholder="City / Area"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
+                />
+                <input
+                  type="text"
+                  value={locForm.pinCode}
+                  onChange={(e) => setLocForm({ ...locForm, pinCode: e.target.value })}
+                  placeholder="PIN Code"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Local L1 Rate (₹)
+                </label>
+                <input
+                  type="number"
+                  value={locForm.l1Rate}
+                  onChange={(e) => setLocForm({ ...locForm, l1Rate: Number(e.target.value) || 0 })}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold"
+                />
+                <p className="text-[11px] text-emerald-700 font-bold mt-1">
+                  Max Cap (+10%): ₹{(locForm.l1Rate * 1.1).toFixed(2)}
+                </p>
+              </div>
+              <button
+                type="submit"
+                className="w-full py-2.5 rounded-xl bg-[#2563EB] text-white text-xs font-bold"
+              >
+                Save Location Rate
+              </button>
+            </form>
+          </div>
         </div>
       )}
 
@@ -1158,99 +1375,82 @@ export const AdminCategoryRateSection: React.FC<Props> = ({ onShowToast, onExpor
       {/* TAB 7: RATE CARD APPROVALS (image copy 66.png) */}
       {/* ============================================================ */}
       {activeTab === 'approvals' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          <div className="lg:col-span-7 bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-3">
-            <h2 className="text-base font-extrabold text-slate-900">
-              Rate Card Approvals ({submissions.length})
-            </h2>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs min-w-[540px]">
-                <thead>
-                  <tr className="border-b border-slate-200 text-slate-500 uppercase text-[10px]">
-                    <th className="py-2">Rate Card ID</th>
-                    <th>Submitted By</th>
-                    <th>Category</th>
-                    <th>Status</th>
-                    <th>Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {submissions.map((s) => (
-                    <tr
-                      key={s.id}
-                      onClick={() => setSelectedSubmissionId(s.id)}
-                      className={`cursor-pointer ${
-                        selectedSubmissionId === s.id ? 'bg-blue-50/70' : 'hover:bg-slate-50'
-                      }`}
-                    >
-                      <td className="py-2.5 font-extrabold text-[#2563EB]">{s.id}</td>
-                      <td className="font-bold text-slate-900">{s.submittedBy}</td>
-                      <td>{s.categoryName}</td>
-                      <td>
-                        <span
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                            s.status === 'Approved'
-                              ? 'bg-emerald-100 text-emerald-800'
-                              : s.status === 'Rejected'
-                              ? 'bg-red-100 text-red-700'
-                              : 'bg-amber-100 text-amber-800'
-                          }`}
-                        >
-                          {s.status}
-                        </span>
-                      </td>
-                      <td className="py-2">
-                        <Eye className="w-4 h-4 text-[#2563EB]" />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+            {[
+              { label: 'Total Submissions', value: submissions.length, icon: ListChecks, cls: 'bg-blue-50 border-blue-100 text-[#2563EB]' },
+              { label: 'Approved', value: submissions.filter((s) => s.status === 'Approved').length, icon: CheckCircle2, cls: 'bg-emerald-50 border-emerald-100 text-emerald-600' },
+              { label: 'Pending', value: submissions.filter((s) => s.status === 'Pending').length, icon: Clock, cls: 'bg-amber-50 border-amber-100 text-amber-600' },
+              { label: 'Rejected', value: submissions.filter((s) => s.status === 'Rejected').length, icon: XCircle, cls: 'bg-rose-50 border-rose-100 text-rose-600' },
+              { label: 'Revision Requested', value: submissions.filter((s) => s.status === 'Revision').length, icon: RotateCcw, cls: 'bg-purple-50 border-purple-100 text-purple-600' },
+            ].map((k) => {
+              const Icon = k.icon;
+              return (
+                <div key={k.label} className={`rounded-2xl p-3 border flex items-center gap-2.5 ${k.cls}`}>
+                  <div className="w-8 h-8 rounded-xl bg-white/80 flex items-center justify-center shrink-0">
+                    <Icon className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <p className="text-base font-extrabold text-slate-900">{k.value}</p>
+                    <p className="text-[11px] font-semibold text-slate-600">{k.label}</p>
+                  </div>
+                </div>
+              );
+            })}
           </div>
 
-          {selectedSubmission && (
-            <div className="lg:col-span-5 bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-3">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h3 className="text-sm font-extrabold text-slate-900">
-                    {selectedSubmission.submittedBy}
-                  </h3>
-                  <p className="text-[11px] text-slate-500">
-                    {selectedSubmission.id} · {selectedSubmission.categoryName} · {selectedSubmission.planName}
-                  </p>
-                </div>
-                <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">
-                  {selectedSubmission.status}
-                </span>
-              </div>
-
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div className="lg:col-span-7 bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-3">
+              <h2 className="text-base font-extrabold text-slate-900">
+                Rate Card Approvals ({submissions.length})
+              </h2>
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
+                <table className="w-full text-left text-xs min-w-[540px]">
                   <thead>
-                    <tr className="border-b border-slate-200 text-slate-500 text-[10px]">
-                      <th className="py-1.5">Item</th>
-                      <th>Cap</th>
-                      <th>Partner</th>
-                      <th>Check</th>
+                    <tr className="border-b border-slate-200 text-slate-500 uppercase text-[10px]">
+                      <th className="py-2">Rate Card ID</th>
+                      <th>Submitted By</th>
+                      <th>Category</th>
+                      <th>Status</th>
+                      <th>Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {selectedSubmission.items.map((it) => {
-                      const overCap = it.partnerRate > it.maxRate;
+                    {submissions.map((s) => {
+                      const catMatch = categories.find((c) => c.name === s.categoryName);
                       return (
-                        <tr key={it.name}>
-                          <td className="py-2 font-semibold text-slate-800">{it.name}</td>
-                          <td>₹{it.maxRate}</td>
-                          <td className={`font-bold ${overCap ? 'text-red-600' : 'text-slate-900'}`}>
-                            ₹{it.partnerRate}
+                        <tr
+                          key={s.id}
+                          onClick={() => setSelectedSubmissionId(s.id)}
+                          className={`cursor-pointer ${
+                            selectedSubmissionId === s.id ? 'bg-blue-50/70' : 'hover:bg-slate-50'
+                          }`}
+                        >
+                          <td className="py-2.5 font-extrabold text-[#2563EB]">{s.id}</td>
+                          <td className="font-bold text-slate-900">{s.submittedBy}</td>
+                          <td>
+                            <span className="inline-flex items-center gap-1.5">
+                              {catMatch && (
+                                <img src={catMatch.image} alt={catMatch.name} className="w-5 h-5 rounded-md object-cover" />
+                              )}
+                              <span>{s.categoryName}</span>
+                            </span>
                           </td>
                           <td>
-                            {overCap ? (
-                              <span className="text-[10px] font-bold text-red-600">Exceeds Cap</span>
-                            ) : (
-                              <span className="text-[10px] font-bold text-emerald-700">OK</span>
-                            )}
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                s.status === 'Approved'
+                                  ? 'bg-emerald-100 text-emerald-800'
+                                  : s.status === 'Rejected'
+                                  ? 'bg-red-100 text-red-700'
+                                  : 'bg-amber-100 text-amber-800'
+                              }`}
+                            >
+                              {s.status}
+                            </span>
+                          </td>
+                          <td className="py-2">
+                            <Eye className="w-4 h-4 text-[#2563EB]" />
                           </td>
                         </tr>
                       );
@@ -1258,32 +1458,84 @@ export const AdminCategoryRateSection: React.FC<Props> = ({ onShowToast, onExpor
                   </tbody>
                 </table>
               </div>
-
-              <div className="grid grid-cols-3 gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => handleSubmissionAction(selectedSubmission.id, 'Approved')}
-                  className="py-2 rounded-xl bg-[#10B981] text-white text-xs font-bold"
-                >
-                  Approve
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleSubmissionAction(selectedSubmission.id, 'Rejected')}
-                  className="py-2 rounded-xl bg-[#EF4444] text-white text-xs font-bold"
-                >
-                  Reject
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleSubmissionAction(selectedSubmission.id, 'Revision')}
-                  className="py-2 rounded-xl bg-[#7C3AED] text-white text-xs font-bold"
-                >
-                  Revise
-                </button>
-              </div>
             </div>
-          )}
+
+            {selectedSubmission && (
+              <div className="lg:col-span-5 bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-3">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="text-sm font-extrabold text-slate-900">
+                      {selectedSubmission.submittedBy}
+                    </h3>
+                    <p className="text-[11px] text-slate-500">
+                      {selectedSubmission.id} · {selectedSubmission.categoryName} · {selectedSubmission.planName}
+                    </p>
+                  </div>
+                  <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">
+                    {selectedSubmission.status}
+                  </span>
+                </div>
+
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-slate-200 text-slate-500 text-[10px]">
+                        <th className="py-1.5">Item</th>
+                        <th>Cap</th>
+                        <th>Partner</th>
+                        <th>Check</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {selectedSubmission.items.map((it) => {
+                        const overCap = it.partnerRate > it.maxRate;
+                        return (
+                          <tr key={it.name}>
+                            <td className="py-2 font-semibold text-slate-800">{it.name}</td>
+                            <td>₹{it.maxRate}</td>
+                            <td className={`font-bold ${overCap ? 'text-red-600' : 'text-slate-900'}`}>
+                              ₹{it.partnerRate}
+                            </td>
+                            <td>
+                              {overCap ? (
+                                <span className="text-[10px] font-bold text-red-600">Exceeds Cap</span>
+                              ) : (
+                                <span className="text-[10px] font-bold text-emerald-700">OK</span>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => handleSubmissionAction(selectedSubmission.id, 'Approved')}
+                    className="py-2 rounded-xl bg-[#10B981] text-white text-xs font-bold flex items-center justify-center gap-1"
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5" /> Approve
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleSubmissionAction(selectedSubmission.id, 'Rejected')}
+                    className="py-2 rounded-xl bg-[#EF4444] text-white text-xs font-bold flex items-center justify-center gap-1"
+                  >
+                    <XCircle className="w-3.5 h-3.5" /> Reject
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleSubmissionAction(selectedSubmission.id, 'Revision')}
+                    className="py-2 rounded-xl bg-[#7C3AED] text-white text-xs font-bold flex items-center justify-center gap-1"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" /> Revise
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       )}
 
@@ -1291,89 +1543,155 @@ export const AdminCategoryRateSection: React.FC<Props> = ({ onShowToast, onExpor
       {/* TAB 8: SERVICE PROVIDERS (image copy 67.png) */}
       {/* ============================================================ */}
       {activeTab === 'providers' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          <div className="lg:col-span-8 bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs overflow-x-auto">
-            <h2 className="text-base font-extrabold text-slate-900 mb-3">
-              Service Provider Management ({providers.length})
-            </h2>
-            <table className="w-full text-left text-xs min-w-[540px]">
-              <thead>
-                <tr className="border-b border-slate-200 text-slate-500 uppercase text-[10px]">
-                  <th className="py-2">Provider / Business</th>
-                  <th>Category</th>
-                  <th>Location</th>
-                  <th>Contact</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {providers.map((p) => (
-                  <tr
-                    key={p.id}
-                    onClick={() => setSelectedProviderId(p.id)}
-                    className={`cursor-pointer ${
-                      selectedProviderId === p.id ? 'bg-blue-50/70' : 'hover:bg-slate-50'
-                    }`}
-                  >
-                    <td className="py-2.5 font-bold text-slate-900">{p.name}</td>
-                    <td>{p.category}</td>
-                    <td>{p.city}</td>
-                    <td>{p.phone}</td>
-                    <td>
-                      <span
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                          p.status === 'Approved'
-                            ? 'bg-emerald-100 text-emerald-800'
-                            : 'bg-amber-100 text-amber-800'
-                        }`}
-                      >
-                        {p.status}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+            {[
+              { label: 'Total Providers', value: '328', icon: Users, cls: 'bg-blue-50 border-blue-100 text-[#2563EB]' },
+              { label: 'Approved', value: '289', icon: CheckCircle2, cls: 'bg-emerald-50 border-emerald-100 text-emerald-600' },
+              { label: 'Pending', value: '24', icon: Clock, cls: 'bg-amber-50 border-amber-100 text-amber-600' },
+              { label: 'Rejected', value: '10', icon: XCircle, cls: 'bg-rose-50 border-rose-100 text-rose-600' },
+              { label: 'Inactive', value: '5', icon: PauseCircle, cls: 'bg-purple-50 border-purple-100 text-purple-600' },
+            ].map((k) => {
+              const Icon = k.icon;
+              return (
+                <div key={k.label} className={`rounded-2xl p-3 border flex items-center gap-2.5 ${k.cls}`}>
+                  <div className="w-8 h-8 rounded-xl bg-white/80 flex items-center justify-center shrink-0">
+                    <Icon className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <p className="text-base font-extrabold text-slate-900">{k.value}</p>
+                    <p className="text-[11px] font-semibold text-slate-600">{k.label}</p>
+                  </div>
+                </div>
+              );
+            })}
           </div>
 
-          {selectedProvider && (
-            <div className="lg:col-span-4 bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-3 h-fit">
-              <h3 className="text-sm font-extrabold text-slate-900">Service Provider Details</h3>
-              <p className="text-base font-extrabold text-[#1E3A8A]">{selectedProvider.name}</p>
-              <div className="text-xs text-slate-600 space-y-1">
-                <p>Phone: <strong>{selectedProvider.phone}</strong></p>
-                <p>Email: <strong>{selectedProvider.email}</strong></p>
-                <p>City: <strong>{selectedProvider.city}</strong></p>
-                <p>GST: <strong>{selectedProvider.gst}</strong></p>
-              </div>
-              <div className="flex gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setProviders((prev) =>
-                      prev.map((x) => (x.id === selectedProvider.id ? { ...x, status: 'Approved' } : x))
-                    );
-                    onShowToast(`Approved ${selectedProvider.name}`);
-                  }}
-                  className="flex-1 py-2 rounded-xl bg-[#10B981] text-white text-xs font-bold"
-                >
-                  Approve
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setProviders((prev) =>
-                      prev.map((x) => (x.id === selectedProvider.id ? { ...x, status: 'Suspended' } : x))
-                    );
-                    onShowToast(`Suspended ${selectedProvider.name}`);
-                  }}
-                  className="flex-1 py-2 rounded-xl bg-[#EF4444] text-white text-xs font-bold"
-                >
-                  Suspend
-                </button>
-              </div>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div className="lg:col-span-8 bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs overflow-x-auto">
+              <h2 className="text-base font-extrabold text-slate-900 mb-3">
+                Service Provider Management ({providers.length})
+              </h2>
+              <table className="w-full text-left text-xs min-w-[580px]">
+                <thead>
+                  <tr className="border-b border-slate-200 text-slate-500 uppercase text-[10px]">
+                    <th className="py-2">Provider / Business</th>
+                    <th>Category</th>
+                    <th>Location</th>
+                    <th>Contact</th>
+                    <th>Verification</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {providers.map((p) => (
+                    <tr
+                      key={p.id}
+                      onClick={() => setSelectedProviderId(p.id)}
+                      className={`cursor-pointer ${
+                        selectedProviderId === p.id ? 'bg-blue-50/70' : 'hover:bg-slate-50'
+                      }`}
+                    >
+                      <td className="py-2.5">
+                        <div className="flex items-center gap-2.5">
+                          <img src={p.avatar} alt={p.name} className="w-8 h-8 rounded-lg object-cover border border-slate-200" />
+                          <span className="font-bold text-slate-900">{p.name}</span>
+                        </div>
+                      </td>
+                      <td>
+                        <span className="px-2 py-0.5 rounded-full bg-purple-50 text-purple-700 text-[10px] font-bold">
+                          {p.category}
+                        </span>
+                      </td>
+                      <td>{p.city}</td>
+                      <td>
+                        <span className="inline-flex items-center gap-1 text-slate-700">
+                          <Phone className="w-3 h-3 text-[#2563EB]" /> {p.phone}
+                        </span>
+                      </td>
+                      <td>
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">
+                          <CheckCircle2 className="w-3 h-3" /> Verified
+                        </span>
+                      </td>
+                      <td>
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                            p.status === 'Approved'
+                              ? 'bg-emerald-100 text-emerald-800'
+                              : 'bg-amber-100 text-amber-800'
+                          }`}
+                        >
+                          {p.status}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
-          )}
+
+            {selectedProvider && (
+              <div className="lg:col-span-4 bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-3 h-fit">
+                <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
+                  <UserCheck className="w-4 h-4 text-[#2563EB]" /> Service Provider Details
+                </h3>
+                <div className="flex items-center gap-3">
+                  <img src={selectedProvider.avatar} alt={selectedProvider.name} className="w-12 h-12 rounded-2xl object-cover border border-slate-200" />
+                  <div>
+                    <p className="text-sm font-extrabold text-slate-900">{selectedProvider.name}</p>
+                    <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">
+                      {selectedProvider.status}
+                    </span>
+                  </div>
+                </div>
+                <div className="text-xs text-slate-600 space-y-1.5 pt-1">
+                  <p className="flex items-center justify-between">
+                    <span className="flex items-center gap-1.5"><Phone className="w-3.5 h-3.5 text-[#2563EB]" /> {selectedProvider.phone}</span>
+                    <MessageCircle className="w-4 h-4 text-[#10B981]" />
+                  </p>
+                  <p className="flex items-center gap-1.5"><Mail className="w-3.5 h-3.5 text-slate-400" /> {selectedProvider.email}</p>
+                  <p className="flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5 text-slate-400" /> {selectedProvider.city}</p>
+                  <p className="text-[11px] font-semibold">GST: {selectedProvider.gst}</p>
+                </div>
+                <div className="p-3 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-1 text-[11px] text-emerald-900 font-semibold">
+                  <p className="font-extrabold flex items-center gap-1 text-emerald-800">
+                    <CheckCircle2 className="w-3.5 h-3.5" /> Verification Status
+                  </p>
+                  <p>✓ KYC / Aadhaar</p>
+                  <p>✓ PAN / GST</p>
+                  <p>✓ Business Proof</p>
+                  <p>✓ Address Proof</p>
+                </div>
+                <div className="flex gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProviders((prev) =>
+                        prev.map((x) => (x.id === selectedProvider.id ? { ...x, status: 'Approved' } : x))
+                      );
+                      onShowToast(`Approved ${selectedProvider.name}`);
+                    }}
+                    className="flex-1 py-2 rounded-xl bg-[#10B981] text-white text-xs font-bold"
+                  >
+                    Approve
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProviders((prev) =>
+                        prev.map((x) => (x.id === selectedProvider.id ? { ...x, status: 'Suspended' } : x))
+                      );
+                      onShowToast(`Suspended ${selectedProvider.name}`);
+                    }}
+                    className="flex-1 py-2 rounded-xl bg-[#EF4444] text-white text-xs font-bold"
+                  >
+                    Suspend
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       )}
 
@@ -1381,89 +1699,152 @@ export const AdminCategoryRateSection: React.FC<Props> = ({ onShowToast, onExpor
       {/* TAB 9: MATERIAL SUPPLIERS (image copy 68.png) */}
       {/* ============================================================ */}
       {activeTab === 'suppliers' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          <div className="lg:col-span-8 bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs overflow-x-auto">
-            <h2 className="text-base font-extrabold text-slate-900 mb-3">
-              Material Supplier Management ({suppliers.length})
-            </h2>
-            <table className="w-full text-left text-xs min-w-[540px]">
-              <thead>
-                <tr className="border-b border-slate-200 text-slate-500 uppercase text-[10px]">
-                  <th className="py-2">Supplier / Business</th>
-                  <th>Materials</th>
-                  <th>Location</th>
-                  <th>Rating</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {suppliers.map((s) => (
-                  <tr
-                    key={s.id}
-                    onClick={() => setSelectedSupplierId(s.id)}
-                    className={`cursor-pointer ${
-                      selectedSupplierId === s.id ? 'bg-blue-50/70' : 'hover:bg-slate-50'
-                    }`}
-                  >
-                    <td className="py-2.5 font-bold text-slate-900">{s.name}</td>
-                    <td>{s.categories}</td>
-                    <td>{s.city}</td>
-                    <td>⭐ {s.rating}</td>
-                    <td>
-                      <span
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                          s.status === 'Approved'
-                            ? 'bg-emerald-100 text-emerald-800'
-                            : 'bg-amber-100 text-amber-800'
-                        }`}
-                      >
-                        {s.status}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+            {[
+              { label: 'Total Suppliers', value: '186', icon: Users, cls: 'bg-blue-50 border-blue-100 text-[#2563EB]' },
+              { label: 'Approved', value: '154', icon: CheckCircle2, cls: 'bg-emerald-50 border-emerald-100 text-emerald-600' },
+              { label: 'Pending', value: '12', icon: Clock, cls: 'bg-amber-50 border-amber-100 text-amber-600' },
+              { label: 'Rejected', value: '8', icon: XCircle, cls: 'bg-rose-50 border-rose-100 text-rose-600' },
+              { label: 'Inactive', value: '12', icon: PauseCircle, cls: 'bg-purple-50 border-purple-100 text-purple-600' },
+            ].map((k) => {
+              const Icon = k.icon;
+              return (
+                <div key={k.label} className={`rounded-2xl p-3 border flex items-center gap-2.5 ${k.cls}`}>
+                  <div className="w-8 h-8 rounded-xl bg-white/80 flex items-center justify-center shrink-0">
+                    <Icon className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <p className="text-base font-extrabold text-slate-900">{k.value}</p>
+                    <p className="text-[11px] font-semibold text-slate-600">{k.label}</p>
+                  </div>
+                </div>
+              );
+            })}
           </div>
 
-          {selectedSupplier && (
-            <div className="lg:col-span-4 bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-3 h-fit">
-              <h3 className="text-sm font-extrabold text-slate-900">Supplier Details</h3>
-              <p className="text-base font-extrabold text-[#1E3A8A]">{selectedSupplier.name}</p>
-              <div className="text-xs text-slate-600 space-y-1">
-                <p>Phone: <strong>{selectedSupplier.phone}</strong></p>
-                <p>Email: <strong>{selectedSupplier.email}</strong></p>
-                <p>Materials: <strong>{selectedSupplier.categories}</strong></p>
-                <p>GST: <strong>{selectedSupplier.gst}</strong></p>
-              </div>
-              <div className="flex gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSuppliers((prev) =>
-                      prev.map((x) => (x.id === selectedSupplier.id ? { ...x, status: 'Approved' } : x))
-                    );
-                    onShowToast(`Approved supplier ${selectedSupplier.name}`);
-                  }}
-                  className="flex-1 py-2 rounded-xl bg-[#10B981] text-white text-xs font-bold"
-                >
-                  Approve
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSuppliers((prev) =>
-                      prev.map((x) => (x.id === selectedSupplier.id ? { ...x, status: 'Suspended' } : x))
-                    );
-                    onShowToast(`Suspended supplier ${selectedSupplier.name}`);
-                  }}
-                  className="flex-1 py-2 rounded-xl bg-[#EF4444] text-white text-xs font-bold"
-                >
-                  Suspend
-                </button>
-              </div>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div className="lg:col-span-8 bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs overflow-x-auto">
+              <h2 className="text-base font-extrabold text-slate-900 mb-3">
+                Material Supplier Management ({suppliers.length})
+              </h2>
+              <table className="w-full text-left text-xs min-w-[580px]">
+                <thead>
+                  <tr className="border-b border-slate-200 text-slate-500 uppercase text-[10px]">
+                    <th className="py-2">Supplier / Business</th>
+                    <th>Materials</th>
+                    <th>Location</th>
+                    <th>Rating</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {suppliers.map((s) => (
+                    <tr
+                      key={s.id}
+                      onClick={() => setSelectedSupplierId(s.id)}
+                      className={`cursor-pointer ${
+                        selectedSupplierId === s.id ? 'bg-blue-50/70' : 'hover:bg-slate-50'
+                      }`}
+                    >
+                      <td className="py-2.5">
+                        <div className="flex items-center gap-2.5">
+                          <img src={s.thumb} alt={s.name} className="w-8 h-8 rounded-lg object-cover border border-slate-200" />
+                          <span className="font-bold text-slate-900">{s.name}</span>
+                        </div>
+                      </td>
+                      <td>
+                        <span className="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-bold">
+                          {s.catBadge}
+                        </span>
+                      </td>
+                      <td>{s.city}</td>
+                      <td>
+                        <span className="inline-flex items-center gap-1 font-bold text-slate-800">
+                          <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" /> {s.rating}
+                        </span>
+                      </td>
+                      <td>
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                            s.status === 'Approved'
+                              ? 'bg-emerald-100 text-emerald-800'
+                              : 'bg-amber-100 text-amber-800'
+                          }`}
+                        >
+                          {s.status}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
-          )}
+
+            {selectedSupplier && (
+              <div className="lg:col-span-4 bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-3 h-fit">
+                <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
+                  <Truck className="w-4 h-4 text-[#2563EB]" /> Supplier Details
+                </h3>
+                <div className="flex items-center gap-3">
+                  <img src={selectedSupplier.thumb} alt={selectedSupplier.name} className="w-12 h-12 rounded-2xl object-cover border border-slate-200" />
+                  <div>
+                    <p className="text-sm font-extrabold text-slate-900">{selectedSupplier.name}</p>
+                    <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">
+                      {selectedSupplier.status}
+                    </span>
+                  </div>
+                </div>
+                <div className="text-xs text-slate-600 space-y-1.5">
+                  <p className="flex items-center justify-between">
+                    <span className="flex items-center gap-1.5"><Phone className="w-3.5 h-3.5 text-[#2563EB]" /> {selectedSupplier.phone}</span>
+                    <MessageCircle className="w-4 h-4 text-[#10B981]" />
+                  </p>
+                  <p className="flex items-center gap-1.5"><Mail className="w-3.5 h-3.5 text-slate-400" /> {selectedSupplier.email}</p>
+                  <p className="flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5 text-slate-400" /> {selectedSupplier.city}</p>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {selectedSupplier.categories.map((c) => (
+                    <span key={c} className="px-2.5 py-1 rounded-full bg-blue-50 text-[#2563EB] text-[10px] font-bold">
+                      {c}
+                    </span>
+                  ))}
+                </div>
+                <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 text-[11px] font-semibold space-y-1">
+                  <p className="font-extrabold text-slate-800">Documents (Verified)</p>
+                  <p>✓ GST: {selectedSupplier.gst}</p>
+                  <p>✓ Business Registration</p>
+                  <p>✓ Address Proof</p>
+                </div>
+                <div className="flex gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSuppliers((prev) =>
+                        prev.map((x) => (x.id === selectedSupplier.id ? { ...x, status: 'Approved' } : x))
+                      );
+                      onShowToast(`Approved supplier ${selectedSupplier.name}`);
+                    }}
+                    className="flex-1 py-2 rounded-xl bg-[#10B981] text-white text-xs font-bold"
+                  >
+                    Approve
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSuppliers((prev) =>
+                        prev.map((x) => (x.id === selectedSupplier.id ? { ...x, status: 'Suspended' } : x))
+                      );
+                      onShowToast(`Suspended supplier ${selectedSupplier.name}`);
+                    }}
+                    className="flex-1 py-2 rounded-xl bg-[#EF4444] text-white text-xs font-bold"
+                  >
+                    Suspend
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       )}
 
@@ -1471,130 +1852,164 @@ export const AdminCategoryRateSection: React.FC<Props> = ({ onShowToast, onExpor
       {/* TAB 10: SUBSCRIPTION PLANS (image copy 69.png) */}
       {/* ============================================================ */}
       {activeTab === 'plans' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          <div className="lg:col-span-8 bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap gap-1.5">
-                {(['All', 'Service Provider', 'Material Supplier'] as const).map((t) => (
-                  <button
-                    key={t}
-                    type="button"
-                    onClick={() => setPlanFilterType(t)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold ${
-                      planFilterType === t
-                        ? 'bg-[#2563EB] text-white'
-                        : 'bg-slate-100 text-slate-700'
-                    }`}
-                  >
-                    {t === 'All' ? 'All Plans' : `${t} Plans`}
-                  </button>
-                ))}
-              </div>
-              <button
-                type="button"
-                onClick={() => setPlanModalOpen(true)}
-                className="px-3 py-1.5 rounded-xl bg-[#2563EB] text-white text-xs font-bold flex items-center gap-1"
-              >
-                <Plus className="w-3.5 h-3.5" /> Add Plan
-              </button>
-            </div>
-
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs min-w-[540px]">
-                <thead>
-                  <tr className="border-b border-slate-200 text-slate-500 uppercase text-[10px]">
-                    <th className="py-2">Plan Name</th>
-                    <th>Plan Type</th>
-                    <th>Duration</th>
-                    <th>Price (₹)</th>
-                    <th>Subscribers</th>
-                    <th>Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {subPlans
-                    .filter((p) => planFilterType === 'All' || p.planType.includes(planFilterType))
-                    .map((p) => (
-                      <tr
-                        key={p.id}
-                        onClick={() => setSelectedPlanId(p.id)}
-                        className={`cursor-pointer ${
-                          selectedPlanId === p.id ? 'bg-blue-50/70' : 'hover:bg-slate-50'
-                        }`}
-                      >
-                        <td className="py-2.5 font-bold text-slate-900">{p.name}</td>
-                        <td>{p.planType}</td>
-                        <td>{p.duration}</td>
-                        <td className="font-extrabold">₹{p.price.toLocaleString('en-IN')}</td>
-                        <td>{p.subscribers}</td>
-                        <td>
-                          <span
-                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                              p.status === 'Active'
-                                ? 'bg-emerald-100 text-emerald-800'
-                                : 'bg-amber-100 text-amber-800'
-                            }`}
-                          >
-                            {p.status}
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
-                </tbody>
-              </table>
-            </div>
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+            {[
+              { label: 'Total Subscriptions', value: '1,248', icon: Users, cls: 'bg-blue-50 border-blue-100 text-[#2563EB]' },
+              { label: 'Active', value: '1,086', icon: CheckCircle2, cls: 'bg-emerald-50 border-emerald-100 text-emerald-600' },
+              { label: 'Expiring Soon', value: '112', icon: Clock, cls: 'bg-amber-50 border-amber-100 text-amber-600' },
+              { label: 'Expired', value: '50', icon: XCircle, cls: 'bg-rose-50 border-rose-100 text-rose-600' },
+              { label: 'Renewals (Month)', value: '356', icon: RotateCcw, cls: 'bg-purple-50 border-purple-100 text-purple-600' },
+            ].map((k) => {
+              const Icon = k.icon;
+              return (
+                <div key={k.label} className={`rounded-2xl p-3 border flex items-center gap-2.5 ${k.cls}`}>
+                  <div className="w-8 h-8 rounded-xl bg-white/80 flex items-center justify-center shrink-0">
+                    <Icon className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <p className="text-base font-extrabold text-slate-900">{k.value}</p>
+                    <p className="text-[11px] font-semibold text-slate-600">{k.label}</p>
+                  </div>
+                </div>
+              );
+            })}
           </div>
 
-          {selectedPlan && (
-            <div className="lg:col-span-4 bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-3 h-fit">
-              <h3 className="text-sm font-extrabold text-slate-900">Plan Details</h3>
-              <p className="text-base font-extrabold text-[#1E3A8A]">{selectedPlan.name}</p>
-              <p className="text-xs text-slate-500">
-                {selectedPlan.planType} · {selectedPlan.duration} · ₹
-                {selectedPlan.price.toLocaleString('en-IN')}
-              </p>
-              <ul className="space-y-1.5 text-xs text-slate-700">
-                {selectedPlan.features.map((f) => (
-                  <li key={f} className="flex items-center gap-1.5">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-[#10B981]" />
-                    <span>{f}</span>
-                  </li>
-                ))}
-              </ul>
-              <div className="flex gap-2 pt-2">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div className="lg:col-span-8 bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap gap-1.5">
+                  {(['Service Provider', 'Material Supplier', 'All'] as const).map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      onClick={() => setPlanFilterType(t)}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 ${
+                        planFilterType === t
+                          ? 'bg-[#2563EB] text-white'
+                          : 'bg-slate-100 text-slate-700'
+                      }`}
+                    >
+                      {t === 'Service Provider' && <Users className="w-3.5 h-3.5" />}
+                      {t === 'Material Supplier' && <Truck className="w-3.5 h-3.5" />}
+                      {t === 'All' && <Layers className="w-3.5 h-3.5" />}
+                      <span>{t === 'All' ? 'All Plans' : `${t} Plans`}</span>
+                    </button>
+                  ))}
+                </div>
                 <button
                   type="button"
-                  onClick={() => {
-                    setSubPlans((prev) =>
-                      prev.map((x) =>
-                        x.id === selectedPlan.id
-                          ? { ...x, status: x.status === 'Active' ? 'Suspended' : 'Active' }
-                          : x
-                      )
-                    );
-                    onShowToast(`Toggled status for ${selectedPlan.name}`);
-                  }}
-                  className="flex-1 py-2 rounded-xl bg-amber-500 text-white text-xs font-bold"
+                  onClick={() => setPlanModalOpen(true)}
+                  className="px-3 py-1.5 rounded-xl bg-[#2563EB] text-white text-xs font-bold flex items-center gap-1"
                 >
-                  {selectedPlan.status === 'Active' ? 'Suspend' : 'Activate'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSubPlans((prev) => prev.filter((x) => x.id !== selectedPlan.id));
-                    onShowToast(`Deleted plan ${selectedPlan.name}`);
-                  }}
-                  className="flex-1 py-2 rounded-xl bg-[#EF4444] text-white text-xs font-bold"
-                >
-                  Delete
+                  <Plus className="w-3.5 h-3.5" /> Add Plan
                 </button>
               </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs min-w-[540px]">
+                  <thead>
+                    <tr className="border-b border-slate-200 text-slate-500 uppercase text-[10px]">
+                      <th className="py-2">Plan Name</th>
+                      <th>Plan Type</th>
+                      <th>Duration</th>
+                      <th>Price (₹)</th>
+                      <th>Subscribers</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {subPlans
+                      .filter((p) => planFilterType === 'All' || p.planType.includes(planFilterType))
+                      .map((p) => (
+                        <tr
+                          key={p.id}
+                          onClick={() => setSelectedPlanId(p.id)}
+                          className={`cursor-pointer ${
+                            selectedPlanId === p.id ? 'bg-blue-50/70' : 'hover:bg-slate-50'
+                          }`}
+                        >
+                          <td className="py-2.5 font-bold text-slate-900">{p.name}</td>
+                          <td>
+                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${p.planType.includes('Supplier') && !p.planType.includes('Both') ? 'bg-purple-50 text-purple-700' : p.planType.includes('Both') ? 'bg-amber-50 text-amber-800' : 'bg-blue-50 text-[#2563EB]'}`}>
+                              {p.planType}
+                            </span>
+                          </td>
+                          <td>{p.duration}</td>
+                          <td className="font-extrabold">₹{p.price.toLocaleString('en-IN')}</td>
+                          <td>{p.subscribers}</td>
+                          <td>
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                p.status === 'Active'
+                                  ? 'bg-emerald-100 text-emerald-800'
+                                  : 'bg-amber-100 text-amber-800'
+                              }`}
+                            >
+                              {p.status}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
-          )}
+
+            {selectedPlan && (
+              <div className="lg:col-span-4 bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-3 h-fit">
+                <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
+                  <Crown className="w-4 h-4 text-amber-500" /> Plan Details
+                </h3>
+                <p className="text-base font-extrabold text-[#1E3A8A]">{selectedPlan.name}</p>
+                <p className="text-xs text-slate-500">
+                  {selectedPlan.planType} · {selectedPlan.duration} · ₹
+                  {selectedPlan.price.toLocaleString('en-IN')}
+                </p>
+                <ul className="space-y-1.5 text-xs text-slate-700">
+                  {selectedPlan.features.map((f) => (
+                    <li key={f} className="flex items-center gap-1.5">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[#10B981]" />
+                      <span>{f}</span>
+                    </li>
+                  ))}
+                </ul>
+                <div className="flex gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSubPlans((prev) =>
+                        prev.map((x) =>
+                          x.id === selectedPlan.id
+                            ? { ...x, status: x.status === 'Active' ? 'Suspended' : 'Active' }
+                            : x
+                        )
+                      );
+                      onShowToast(`Toggled status for ${selectedPlan.name}`);
+                    }}
+                    className="flex-1 py-2 rounded-xl bg-amber-500 text-white text-xs font-bold"
+                  >
+                    {selectedPlan.status === 'Active' ? 'Suspend' : 'Activate'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSubPlans((prev) => prev.filter((x) => x.id !== selectedPlan.id));
+                      onShowToast(`Deleted plan ${selectedPlan.name}`);
+                    }}
+                    className="flex-1 py-2 rounded-xl bg-[#EF4444] text-white text-xs font-bold"
+                  >
+                    Delete
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       )}
 
-      {/* Create Category Modal */}
+      {/* Modals */}
       {catModalOpen && (
         <div className="fixed inset-0 z-[80] bg-slate-900/50 flex items-center justify-center p-4">
           <form
@@ -1641,7 +2056,6 @@ export const AdminCategoryRateSection: React.FC<Props> = ({ onShowToast, onExpor
         </div>
       )}
 
-      {/* Create Service / Material Item Modal */}
       {itemModalOpen && (
         <div className="fixed inset-0 z-[80] bg-slate-900/50 flex items-center justify-center p-4">
           <form
@@ -1719,7 +2133,6 @@ export const AdminCategoryRateSection: React.FC<Props> = ({ onShowToast, onExpor
         </div>
       )}
 
-      {/* Create Subscription Plan Modal */}
       {planModalOpen && (
         <div className="fixed inset-0 z-[80] bg-slate-900/50 flex items-center justify-center p-4">
           <form
@@ -1755,14 +2168,14 @@ export const AdminCategoryRateSection: React.FC<Props> = ({ onShowToast, onExpor
                 value={newPlanForm.duration}
                 onChange={(e) => setNewPlanForm({ ...newPlanForm, duration: e.target.value })}
                 placeholder="Duration (e.g. 12 Months)"
-                className="px-3 py-2 rounded-xl border border-slate-200 text-sm"
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"
               />
               <input
                 type="number"
                 value={newPlanForm.price}
                 onChange={(e) => setNewPlanForm({ ...newPlanForm, price: Number(e.target.value) })}
                 placeholder="Price (₹)"
-                className="px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold"
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold"
               />
             </div>
             <button
