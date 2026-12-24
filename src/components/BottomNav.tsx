@@ -1,6 +1,6 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import { Home, Calculator, Gavel, Calendar } from 'lucide-react';
+import { Home, Calculator, Box, Gavel, Calendar } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
 export const BottomNav: React.FC = () => {
@@ -9,7 +9,7 @@ export const BottomNav: React.FC = () => {
 
   return (
     <div className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-lg border-t border-slate-200/90 shadow-2xl safe-area-bottom">
-      <div className="grid grid-cols-4 max-w-md mx-auto py-2">
+      <div className="grid grid-cols-5 max-w-md mx-auto py-2">
         
         {/* 1. Home */}
         <NavLink 
@@ -25,7 +25,7 @@ export const BottomNav: React.FC = () => {
           <span className="text-[10px] tracking-tight font-bold">Home</span>
         </NavLink>
 
-        {/* 2. Calculator (at the place of Bookings per image copy 23.png) */}
+        {/* 2. Calculator */}
         <NavLink 
           to="/calculator" 
           className={({ isActive }) => `flex flex-col items-center justify-center gap-1 transition-all ${
@@ -38,7 +38,20 @@ export const BottomNav: React.FC = () => {
           <span className="text-[10px] tracking-tight font-bold">Calculator</span>
         </NavLink>
 
-        {/* 3. Reverse Auction Engine (In place of Real Estate per user request) */}
+        {/* 3. 3D Models & Site Layouts */}
+        <NavLink 
+          to="/3d-designs" 
+          className={({ isActive }) => `flex flex-col items-center justify-center gap-1 transition-all ${
+            isActive ? 'text-blue-600 font-extrabold scale-105' : 'text-slate-500 hover:text-slate-900 font-medium'
+          }`}
+        >
+          <div className="relative">
+            <Box className="w-5 h-5" />
+          </div>
+          <span className="text-[10px] tracking-tight font-bold">3D</span>
+        </NavLink>
+
+        {/* 4. Reverse Auction Engine */}
         <NavLink 
           to="/reverse-auction" 
           className={({ isActive }) => `flex flex-col items-center justify-center gap-1 transition-all ${
@@ -51,7 +64,7 @@ export const BottomNav: React.FC = () => {
           <span className="text-[10px] tracking-tight font-bold">Auction</span>
         </NavLink>
 
-        {/* 4. Bookings (at the place of More per image copy 24.png) */}
+        {/* 5. Bookings */}
         <NavLink 
           to="/my-bookings" 
           className={({ isActive }) => `flex flex-col items-center justify-center gap-1 transition-all ${
