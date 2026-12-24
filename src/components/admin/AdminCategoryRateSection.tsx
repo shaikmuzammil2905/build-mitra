@@ -1,0 +1,1779 @@
+import React, { useMemo, useState } from 'react';
+import {
+  CheckCircle2,
+  ClipboardCheck,
+  Edit3,
+  Eye,
+  FileSpreadsheet,
+  IndianRupee,
+  Layers,
+  ListChecks,
+  MapPin,
+  Plus,
+  RotateCcw,
+  Ruler,
+  Search,
+  Trash2,
+  Truck,
+  Upload,
+  Users,
+  X,
+  CreditCard,
+  AlertTriangle,
+  Download,
+} from 'lucide-react';
+import {
+  CategorySubscriptionPlan,
+  generateAll240RateItems,
+  INITIAL_CATEGORY_SUBSCRIPTION_PLANS,
+  INITIAL_LOCATION_RATES,
+  INITIAL_MEASUREMENT_UNITS,
+  INITIAL_RATE_SUBMISSIONS,
+  INITIAL_SCOPE_TYPES,
+  INITIAL_UNIVERSAL_CATEGORIES,
+  LocationRateItem,
+  MeasurementUnit,
+  PartnerRateSubmission,
+  ScopeTypeItem,
+  UniversalCategory,
+  UniversalRateItem,
+} from '../../data/rateCardMasterData';
+
+type SubModuleTab =
+  | 'categories'
+  | 'items'
+  | 'units'
+  | 'scope'
+  | 'l1_rates'
+  | 'location_rates'
+  | 'approvals'
+  | 'providers'
+  | 'suppliers'
+  | 'plans';
+
+interface Props {
+  onShowToast: (msg: string) => void;
+  onExportCsv: (filename: string, rows: Record<string, any>[]) => void;
+}
+
+const SUB_TABS: { key: SubModuleTab; label: string; icon: React.ElementType }[] = [
+  { key: 'categories', label: 'Categories', icon: Layers },
+  { key: 'items', label: 'Service & Material Items', icon: ListChecks },
+  { key: 'units', label: 'Measurement Units', icon: Ruler },
+  { key: 'scope', label: 'Scope Master', icon: ClipboardCheck },
+  { key: 'l1_rates', label: 'L1 Base Rates', icon: IndianRupee },
+  { key: 'location_rates', label: 'Location-wise Rates', icon: MapPin },
+  { key: 'approvals', label: 'Rate Card Approvals', icon: CheckCircle2 },
+  { key: 'providers', label: 'Service Providers', icon: Users },
+  { key: 'suppliers', label: 'Material Suppliers', icon: Truck },
+  { key: 'plans', label: 'Subscription Plans', icon: CreditCard },
+];
+
+export const AdminCategoryRateSection: React.FC<Props> = ({ onShowToast, onExportCsv }) => {
+  const [activeTab, setActiveTab] = useState<SubModuleTab>('categories');
+
+  // Master States
+  const [categories, setCategories] = useState<UniversalCategory[]>(INITIAL_UNIVERSAL_CATEGORIES);
+  const [selectedCatId, setSelectedCatId] = useState<string>('CAT-01');
+  const [catSearch, setCatSearch] = useState('');
+  const [catSubTab, setCatSubTab] = useState<'items' | 'units' | 'scope' | 'l1' | 'loc' | 'plans'>('items');
+  const [catModalOpen, setCatModalOpen] = useState(false);
+  const [newCatForm, setNewCatForm] = useState({
+    name: '',
+    type: 'Service' as 'Service' | 'Supplier' | 'Both',
+    description: '',
+    order: 31,
+  });
+
+  const [rateItems, setRateItems] = useState<UniversalRateItem[]>(() => generateAll240RateItems());
+  const [itemFilterCat, setItemFilterCat] = useState<string>('CAT-01');
+  const [itemFilterType, setItemFilterType] = useState<string>('All');
+  const [itemSearch, setItemSearch] = useState('');
+  const [itemModalOpen, setItemModalOpen] = useState(false);
+  const [newItemForm, setNewItemForm] = useState({
+    categoryId: 'CAT-01',
+    name: '',
+    itemType: 'Core' as 'Core' | 'Turnkey' | 'Bulk',
+    unit: 'Sq. ft.',
+    scope: 'Labour + Material',
+    l1Rate: 20,
+  });
+
+  // Units Master
+  const [units, setUnits] = useState<MeasurementUnit[]>(INITIAL_MEASUREMENT_UNITS);
+  const [unitSearch, setUnitSearch] = useState('');
+  const [unitForm, setUnitForm] = useState<{
+    id?: string;
+    name: string;
+    code: string;
+    type: MeasurementUnit['type'];
+    active: boolean;
+  }>({ name: '', code: '', type: 'Area', active: true });
+
+  // Scope Master
+  const [scopes, setScopes] = useState<ScopeTypeItem[]>(INITIAL_SCOPE_TYPES);
+  const [scopeSearch, setScopeSearch] = useState('');
+  const [scopeForm, setScopeForm] = useState<{
+    id?: string;
+    name: string;
+    code: string;
+    description: string;
+    active: boolean;
+  }>({ name: '', code: '', description: '', active: true });
+
+  // L1 Base Rate Editor
+  const [l1SelectedItemId, setL1SelectedItemId] = useState<string>('CAT-01-ITEM-2');
+  const [l1RateDraft, setL1RateDraft] = useState<number>(20);
+  const [l1UnitDraft, setL1UnitDraft] = useState<string>('Sq. ft.');
+  const [l1ScopeDraft, setL1ScopeDraft] = useState<string>('Labour + Material');
+  const [testPartnerRate, setTestPartnerRate] = useState<number>(21);
+
+  // Location-wise Rates
+  const [locationRates, setLocationRates] = useState<LocationRateItem[]>(INITIAL_LOCATION_RATES);
+  const [locForm, setLocForm] = useState({
+    categoryId: 'CAT-01',
+    itemId: 'CAT-01-ITEM-2',
+    state: 'Telangana',
+    district: 'Hyderabad',
+    city: 'Hitech City',
+    pinCode: '500081',
+    l1Rate: 22,
+  });
+
+  // Rate Card Approvals
+  const [submissions, setSubmissions] = useState<PartnerRateSubmission[]>(INITIAL_RATE_SUBMISSIONS);
+  const [selectedSubmissionId, setSelectedSubmissionId] = useState<string>('RC-2026-1189');
+
+  // Providers & Suppliers
+  const [providers, setProviders] = useState([
+    { id: 'SP-101', name: 'Sri Sai Painting Services', category: 'Painting & Texture', city: 'Hyderabad', phone: '+91 98490 12345', email: 'srisai.painting@gmail.com', gst: '36ABCDE1234F1Z5', status: 'Approved' },
+    { id: 'SP-102', name: 'Spark Electricals', category: 'Electrical', city: 'Secunderabad', phone: '+91 98765 43210', email: 'spark.elec@gmail.com', gst: '36AACFS9012K1Z1', status: 'Approved' },
+    { id: 'SP-103', name: 'Aqua Plumbing Services', category: 'Plumbing', city: 'Hyderabad', phone: '+91 90000 11223', email: 'aqua.plumb@gmail.com', gst: '36BBCPD2211M1Z8', status: 'Pending' },
+    { id: 'SP-104', name: 'RSR Constructions', category: 'Civil & Masonry', city: 'Medchal', phone: '+91 97000 55667', email: 'rsr.const@gmail.com', gst: '36CCRSR4455A1Z2', status: 'Approved' },
+  ]);
+  const [selectedProviderId, setSelectedProviderId] = useState('SP-101');
+
+  const [suppliers, setSuppliers] = useState([
+    { id: 'MS-201', name: 'VV Bricks & Blocks', categories: 'Bricks, Blocks, AAC', city: 'Hyderabad', phone: '+91 98490 12345', email: 'vvbricks@gmail.com', gst: '36ABCDE1234F1Z5', rating: '4.8 (256)', status: 'Approved' },
+    { id: 'MS-202', name: 'Sri Sai Cement Traders', categories: 'Cement, RMC', city: 'Secunderabad', phone: '+91 98765 43210', email: 'saisupply@gmail.com', gst: '36AACSS8877Q1Z4', rating: '4.7 (198)', status: 'Approved' },
+    { id: 'MS-203', name: 'Spark Steel & Hardware', categories: 'Steel, TMT, MS', city: 'Hyderabad', phone: '+91 90000 11223', email: 'sparksteel@gmail.com', gst: '36DDPPS3321P1Z9', rating: '4.6 (174)', status: 'Pending' },
+  ]);
+  const [selectedSupplierId, setSelectedSupplierId] = useState('MS-201');
+
+  // Subscription Plans
+  const [subPlans, setSubPlans] = useState<CategorySubscriptionPlan[]>(INITIAL_CATEGORY_SUBSCRIPTION_PLANS);
+  const [planFilterType, setPlanFilterType] = useState<'All' | 'Service Provider' | 'Material Supplier'>('All');
+  const [selectedPlanId, setSelectedPlanId] = useState<string>('SP-3');
+  const [planModalOpen, setPlanModalOpen] = useState(false);
+  const [newPlanForm, setNewPlanForm] = useState({
+    name: '',
+    planType: 'Service Provider' as CategorySubscriptionPlan['planType'],
+    duration: '12 Months',
+    price: 2999,
+  });
+
+  const selectedCategory = categories.find((c) => c.id === selectedCatId) || categories[0];
+  const filteredCategories = categories.filter((c) =>
+    c.name.toLowerCase().includes(catSearch.toLowerCase())
+  );
+  const selectedCatItems = rateItems.filter((i) => i.categoryId === selectedCatId);
+
+  const filteredRateItems = useMemo(() => {
+    return rateItems.filter((item) => {
+      if (itemFilterCat !== 'All' && item.categoryId !== itemFilterCat) return false;
+      if (itemFilterType !== 'All' && item.itemType !== itemFilterType) return false;
+      if (itemSearch && !item.name.toLowerCase().includes(itemSearch.toLowerCase())) return false;
+      return true;
+    });
+  }, [rateItems, itemFilterCat, itemFilterType, itemSearch]);
+
+  const selectedSubmission =
+    submissions.find((s) => s.id === selectedSubmissionId) || submissions[0];
+  const selectedProvider =
+    providers.find((p) => p.id === selectedProviderId) || providers[0];
+  const selectedSupplier =
+    suppliers.find((s) => s.id === selectedSupplierId) || suppliers[0];
+  const selectedPlan = subPlans.find((p) => p.id === selectedPlanId) || subPlans[0];
+
+  const handleImportCsv = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    onShowToast(`Imported ${file.name} into Universal Rate Card master.`);
+  };
+
+  const handleCreateCategory = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newCatForm.name.trim()) return;
+    const id = `CAT-${categories.length + 1}`;
+    const created: UniversalCategory = {
+      id,
+      order: newCatForm.order || categories.length + 1,
+      name: newCatForm.name.trim(),
+      type: newCatForm.type,
+      description: newCatForm.description || `${newCatForm.name.trim()} services & materials`,
+      image: '/assets/services.jpg',
+      active: true,
+      allowRegistration: true,
+      showToCustomers: true,
+      providersCount: 0,
+      suppliersCount: 0,
+    };
+    setCategories((prev) => [...prev, created]);
+    setSelectedCatId(id);
+    setCatModalOpen(false);
+    setNewCatForm({ name: '', type: 'Service', description: '', order: categories.length + 2 });
+    onShowToast(`Category "${created.name}" created.`);
+  };
+
+  const handleCreateRateItem = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newItemForm.name.trim()) return;
+    const created: UniversalRateItem = {
+      id: `${newItemForm.categoryId}-ITEM-${Date.now()}`,
+      categoryId: newItemForm.categoryId,
+      code: `${newItemForm.categoryId}-${rateItems.length + 1}`,
+      name: newItemForm.name.trim(),
+      itemType: newItemForm.itemType,
+      unit: newItemForm.unit,
+      scope: newItemForm.scope,
+      l1Rate: Number(newItemForm.l1Rate) || 0,
+      maxMarkupPct: 10,
+      maxRate: Number(((Number(newItemForm.l1Rate) || 0) * 1.1).toFixed(2)),
+      effectiveFrom: '24 Dec 2026',
+      active: true,
+    };
+    setRateItems((prev) => [created, ...prev]);
+    setItemModalOpen(false);
+    setNewItemForm({ ...newItemForm, name: '' });
+    onShowToast(`Rate item "${created.name}" added (Max cap ₹${created.maxRate}).`);
+  };
+
+  const handleSaveL1Rate = (e: React.FormEvent) => {
+    e.preventDefault();
+    setRateItems((prev) =>
+      prev.map((item) =>
+        item.id === l1SelectedItemId
+          ? {
+              ...item,
+              l1Rate: l1RateDraft,
+              unit: l1UnitDraft,
+              scope: l1ScopeDraft,
+              maxRate: Number((l1RateDraft * 1.1).toFixed(2)),
+            }
+          : item
+      )
+    );
+    onShowToast(`Updated L1 Base Rate to ₹${l1RateDraft} (Max Cap ₹${(l1RateDraft * 1.1).toFixed(2)}).`);
+  };
+
+  const handleSaveUnit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!unitForm.name.trim() || !unitForm.code.trim()) return;
+    if (unitForm.id) {
+      setUnits((prev) => prev.map((u) => (u.id === unitForm.id ? { ...u, ...unitForm, id: u.id } : u)));
+      onShowToast(`Updated measurement unit ${unitForm.name}.`);
+    } else {
+      setUnits((prev) => [
+        { id: `U-${Date.now()}`, name: unitForm.name, code: unitForm.code.toUpperCase(), type: unitForm.type, active: unitForm.active },
+        ...prev,
+      ]);
+      onShowToast(`Added measurement unit ${unitForm.name}.`);
+    }
+    setUnitForm({ name: '', code: '', type: 'Area', active: true });
+  };
+
+  const handleSaveScope = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!scopeForm.name.trim() || !scopeForm.code.trim()) return;
+    if (scopeForm.id) {
+      setScopes((prev) => prev.map((s) => (s.id === scopeForm.id ? { ...s, ...scopeForm, id: s.id } : s)));
+      onShowToast(`Updated scope "${scopeForm.name}".`);
+    } else {
+      setScopes((prev) => [
+        { id: `SC-${Date.now()}`, name: scopeForm.name, code: scopeForm.code.toUpperCase(), description: scopeForm.description, active: scopeForm.active },
+        ...prev,
+      ]);
+      onShowToast(`Added scope "${scopeForm.name}".`);
+    }
+    setScopeForm({ name: '', code: '', description: '', active: true });
+  };
+
+  const handleSaveLocationRate = (e: React.FormEvent) => {
+    e.preventDefault();
+    const targetItem = rateItems.find((i) => i.id === locForm.itemId) || rateItems[0];
+    const created: LocationRateItem = {
+      id: `LOC-${Date.now()}`,
+      categoryId: locForm.categoryId,
+      itemId: targetItem.id,
+      itemName: targetItem.name,
+      state: locForm.state,
+      district: locForm.district,
+      city: locForm.city,
+      pinCode: locForm.pinCode,
+      unit: targetItem.unit,
+      scope: targetItem.scope,
+      l1Rate: locForm.l1Rate,
+      maxRate: Number((locForm.l1Rate * 1.1).toFixed(2)),
+      active: true,
+    };
+    setLocationRates((prev) => [created, ...prev]);
+    onShowToast(`Saved location rate for ${locForm.city} (${locForm.pinCode}).`);
+  };
+
+  const handleSubmissionAction = (id: string, status: PartnerRateSubmission['status']) => {
+    setSubmissions((prev) => prev.map((s) => (s.id === id ? { ...s, status } : s)));
+    onShowToast(`Rate card ${id} marked as ${status}.`);
+  };
+
+  const handleCreatePlan = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newPlanForm.name.trim()) return;
+    const created: CategorySubscriptionPlan = {
+      id: `SP-${Date.now()}`,
+      name: newPlanForm.name.trim(),
+      planType: newPlanForm.planType,
+      duration: newPlanForm.duration,
+      price: Number(newPlanForm.price) || 999,
+      features: ['Business Listing', 'Category Tags', 'Call & WhatsApp Leads', 'Location Coverage'],
+      subscribers: 0,
+      status: 'Active',
+    };
+    setSubPlans((prev) => [...prev, created]);
+    setPlanModalOpen(false);
+    setNewPlanForm({ name: '', planType: 'Service Provider', duration: '12 Months', price: 2999 });
+    onShowToast(`Subscription plan "${created.name}" created.`);
+  };
+
+  return (
+    <div className="space-y-4">
+      {/* Header + Top KPI Strip (image copy 60.png) */}
+      <div className="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
+              Category &amp; Rate Management
+            </h1>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Manage Categories, Service &amp; Material Items, Units, Scope, L1 Base Rates (+10% Cap), Providers, Suppliers &amp; Subscription Plans — All in One Place
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="px-3.5 py-2 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer">
+              <Upload className="w-3.5 h-3.5" />
+              <span>Import Excel</span>
+              <input type="file" accept=".csv,.xlsx,.xls" onChange={handleImportCsv} className="hidden" />
+            </label>
+            <button
+              type="button"
+              onClick={() =>
+                onExportCsv(
+                  'buildmitra_universal_rate_card.csv',
+                  rateItems.map((i) => ({
+                    Code: i.code,
+                    Category: categories.find((c) => c.id === i.categoryId)?.name || i.categoryId,
+                    Item: i.name,
+                    Type: i.itemType,
+                    Unit: i.unit,
+                    Scope: i.scope,
+                    L1_Base_Rate: i.l1Rate,
+                    Max_Permissible_Rate: i.maxRate,
+                    Status: i.active ? 'Active' : 'Inactive',
+                  }))
+                )
+              }
+              className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold flex items-center gap-1.5"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>Export</span>
+            </button>
+          </div>
+        </div>
+
+        {/* 6 KPI Summary Cards */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+          {[
+            { label: 'Categories', value: String(categories.length), cls: 'bg-blue-50/70 border-blue-100 text-[#1E3A8A]' },
+            { label: 'Rate Items', value: String(rateItems.length), cls: 'bg-rose-50/70 border-rose-100 text-rose-800' },
+            { label: 'Service Providers', value: '1,248', cls: 'bg-emerald-50/70 border-emerald-100 text-emerald-800' },
+            { label: 'Material Suppliers', value: '316', cls: 'bg-amber-50/70 border-amber-100 text-amber-800' },
+            { label: 'Pending Approvals', value: String(submissions.filter((s) => s.status === 'Pending').length), cls: 'bg-purple-50/70 border-purple-100 text-purple-800' },
+            { label: 'Subscription Revenue', value: '₹12,48,000', cls: 'bg-sky-50/70 border-sky-100 text-sky-900' },
+          ].map((k) => (
+            <div key={k.label} className={`rounded-2xl p-3 border ${k.cls}`}>
+              <p className="text-lg font-extrabold">{k.value}</p>
+              <p className="text-[11px] font-semibold opacity-80">{k.label}</p>
+            </div>
+          ))}
+        </div>
+
+        {/* 10 Internal Sub-Module Tabs (image copy 59.png & 60.png) */}
+        <div className="flex items-center gap-2 overflow-x-auto pb-1">
+          {SUB_TABS.map((t) => {
+            const Icon = t.icon;
+            const active = activeTab === t.key;
+            return (
+              <button
+                key={t.key}
+                type="button"
+                onClick={() => setActiveTab(t.key)}
+                className={`px-3 py-2.5 rounded-2xl border text-xs font-bold flex items-center gap-2 shrink-0 transition ${
+                  active
+                    ? 'bg-[#2563EB] text-white border-[#2563EB] shadow-sm'
+                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-white'
+                }`}
+              >
+                <Icon className="w-4 h-4 shrink-0" />
+                <span>{t.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* ============================================================ */}
+      {/* TAB 1: CATEGORIES (image copy 60.png) */}
+      {/* ============================================================ */}
+      {activeTab === 'categories' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          {/* Left Category List (30 Categories) */}
+          <div className="lg:col-span-4 bg-white rounded-3xl p-4 border border-slate-200 shadow-xs space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-sm font-extrabold text-slate-900">
+                Categories ({categories.length})
+              </h2>
+              <button
+                type="button"
+                onClick={() => setCatModalOpen(true)}
+                className="px-3 py-1.5 rounded-xl bg-[#2563EB] text-white text-xs font-bold flex items-center gap-1"
+              >
+                <Plus className="w-3.5 h-3.5" /> Add Category
+              </button>
+            </div>
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={catSearch}
+                onChange={(e) => setCatSearch(e.target.value)}
+                placeholder="Search category..."
+                className="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 text-xs"
+              />
+            </div>
+            <div className="space-y-1.5 max-h-[520px] overflow-y-auto pr-1">
+              {filteredCategories.map((c) => {
+                const isSel = c.id === selectedCatId;
+                const count = rateItems.filter((r) => r.categoryId === c.id).length;
+                return (
+                  <div
+                    key={c.id}
+                    onClick={() => setSelectedCatId(c.id)}
+                    className={`p-2.5 rounded-2xl border flex items-center justify-between gap-2 cursor-pointer transition ${
+                      isSel ? 'border-[#2563EB] bg-blue-50/70' : 'border-slate-100 hover:bg-slate-50'
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <p className="text-xs font-extrabold text-slate-900 truncate">
+                        {c.order}. {c.name}
+                      </p>
+                      <p className="text-[11px] text-slate-500">
+                        {count} Items · {c.type}
+                      </p>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={c.active}
+                      onChange={(e) => {
+                        e.stopPropagation();
+                        setCategories((prev) =>
+                          prev.map((x) => (x.id === c.id ? { ...x, active: !x.active } : x))
+                        );
+                      }}
+                      className="w-4 h-4 rounded text-emerald-600"
+                    />
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Right Category-Wise Unified Panel */}
+          <div className="lg:col-span-8 bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-4">
+            <div className="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-slate-100">
+              <div className="flex items-center gap-3">
+                <img
+                  src={selectedCategory.image}
+                  alt={selectedCategory.name}
+                  className="w-12 h-12 rounded-2xl object-cover border border-slate-200"
+                />
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-base font-extrabold text-slate-900">
+                      {selectedCategory.name}
+                    </h2>
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                        selectedCategory.active
+                          ? 'bg-emerald-100 text-emerald-800'
+                          : 'bg-slate-200 text-slate-600'
+                      }`}
+                    >
+                      {selectedCategory.active ? 'Active' : 'Inactive'}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500 mt-0.5">{selectedCategory.description}</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setNewItemForm({ ...newItemForm, categoryId: selectedCategory.id });
+                  setItemModalOpen(true);
+                }}
+                className="px-3.5 py-2 rounded-xl bg-[#2563EB] text-white text-xs font-bold flex items-center gap-1"
+              >
+                <Plus className="w-3.5 h-3.5" /> Add Item
+              </button>
+            </div>
+
+            {/* Category Sub-Tabs */}
+            <div className="flex flex-wrap gap-1.5">
+              {[
+                { id: 'items' as const, label: `Rate Items (${selectedCatItems.length})` },
+                { id: 'units' as const, label: 'Units' },
+                { id: 'scope' as const, label: 'Scope' },
+                { id: 'l1' as const, label: 'L1 Base Rate' },
+                { id: 'loc' as const, label: 'Location Rates' },
+                { id: 'plans' as const, label: 'Subscription Plans' },
+              ].map((st) => (
+                <button
+                  key={st.id}
+                  type="button"
+                  onClick={() => setCatSubTab(st.id)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+                    catSubTab === st.id
+                      ? 'bg-[#1E3A8A] text-white'
+                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  }`}
+                >
+                  {st.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Category Items Table */}
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs min-w-[620px]">
+                <thead>
+                  <tr className="border-b border-slate-200 text-slate-500 uppercase text-[10px]">
+                    <th className="py-2">#</th>
+                    <th>Item / Service Name</th>
+                    <th>Unit</th>
+                    <th>Scope of Work</th>
+                    <th>L1 Base Rate (₹)</th>
+                    <th>Max Rate (+10%)</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {selectedCatItems.map((item, idx) => (
+                    <tr key={item.id} className="hover:bg-slate-50">
+                      <td className="py-2.5 text-slate-500">{idx + 1}</td>
+                      <td className="font-bold text-slate-900">{item.name}</td>
+                      <td>{item.unit}</td>
+                      <td>{item.scope}</td>
+                      <td className="font-bold">₹{item.l1Rate.toLocaleString('en-IN')}</td>
+                      <td className="font-extrabold text-[#2563EB]">
+                        ₹{item.maxRate.toLocaleString('en-IN')}
+                      </td>
+                      <td>
+                        <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">
+                          {item.active ? 'Active' : 'Inactive'}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ============================================================ */}
+      {/* TAB 2: SERVICE & MATERIAL ITEMS (image copy 61.png) */}
+      {/* ============================================================ */}
+      {activeTab === 'items' && (
+        <div className="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-base font-extrabold text-slate-900">
+                Service &amp; Material Items ({filteredRateItems.length})
+              </h2>
+              <p className="text-xs text-slate-500">
+                6 Core + 2 Turnkey/Bulk items per category with automatic +10% maximum permissible cap.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setItemModalOpen(true)}
+              className="px-3.5 py-2 rounded-xl bg-[#2563EB] text-white text-xs font-bold flex items-center gap-1"
+            >
+              <Plus className="w-4 h-4" /> Add Service / Material Item
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <select
+              value={itemFilterCat}
+              onChange={(e) => setItemFilterCat(e.target.value)}
+              className="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white"
+            >
+              <option value="All">All 30 Categories</option>
+              {categories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+            <select
+              value={itemFilterType}
+              onChange={(e) => setItemFilterType(e.target.value)}
+              className="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white"
+            >
+              <option value="All">All (Core, Turnkey, Bulk)</option>
+              <option value="Core">Core Items</option>
+              <option value="Turnkey">Turnkey</option>
+              <option value="Bulk">Bulk</option>
+            </select>
+            <input
+              type="text"
+              value={itemSearch}
+              onChange={(e) => setItemSearch(e.target.value)}
+              placeholder="Search by item name..."
+              className="px-3 py-2 rounded-xl border border-slate-200 text-xs"
+            />
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs min-w-[680px]">
+              <thead>
+                <tr className="border-b border-slate-200 text-slate-500 uppercase text-[10px]">
+                  <th className="py-2">Code</th>
+                  <th>Type</th>
+                  <th>Item / Service Name</th>
+                  <th>Unit</th>
+                  <th>Scope of Work</th>
+                  <th>L1 Base (₹)</th>
+                  <th>Max (+10%)</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {filteredRateItems.slice(0, 40).map((item) => (
+                  <tr key={item.id} className="hover:bg-slate-50">
+                    <td className="py-2.5 font-mono text-[11px] text-slate-500">{item.code}</td>
+                    <td>
+                      <span className="px-2 py-0.5 rounded-full bg-blue-50 text-[#2563EB] text-[10px] font-bold">
+                        {item.itemType}
+                      </span>
+                    </td>
+                    <td className="font-bold text-slate-900">{item.name}</td>
+                    <td>{item.unit}</td>
+                    <td>{item.scope}</td>
+                    <td className="font-bold">₹{item.l1Rate.toLocaleString('en-IN')}</td>
+                    <td className="font-extrabold text-emerald-700">
+                      ₹{item.maxRate.toLocaleString('en-IN')}
+                    </td>
+                    <td>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setRateItems((prev) => prev.filter((x) => x.id !== item.id));
+                          onShowToast(`Removed item ${item.name}`);
+                        }}
+                        className="p-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-100"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* ============================================================ */}
+      {/* TAB 3: MEASUREMENT UNITS (image copy 72.png) */}
+      {/* ============================================================ */}
+      {activeTab === 'units' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div className="lg:col-span-8 bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-3">
+            <h2 className="text-base font-extrabold text-slate-900">
+              Measurement Units ({units.length})
+            </h2>
+            <input
+              type="text"
+              value={unitSearch}
+              onChange={(e) => setUnitSearch(e.target.value)}
+              placeholder="Search unit (e.g. Sq. ft., Kg, Day...)"
+              className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs"
+            />
+            <div className="overflow-x-auto max-h-[440px]">
+              <table className="w-full text-left text-xs min-w-[460px]">
+                <thead>
+                  <tr className="border-b border-slate-200 text-slate-500 uppercase text-[10px]">
+                    <th className="py-2">Unit Name</th>
+                    <th>Code</th>
+                    <th>Type</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {units
+                    .filter((u) => u.name.toLowerCase().includes(unitSearch.toLowerCase()))
+                    .map((u) => (
+                      <tr key={u.id}>
+                        <td className="py-2.5 font-bold text-slate-900">{u.name}</td>
+                        <td className="font-mono text-slate-600">{u.code}</td>
+                        <td>
+                          <span className="px-2 py-0.5 rounded-full bg-blue-50 text-[#2563EB] text-[10px] font-bold">
+                            {u.type}
+                          </span>
+                        </td>
+                        <td>
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                              u.active ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+                            }`}
+                          >
+                            {u.active ? 'Active' : 'Inactive'}
+                          </span>
+                        </td>
+                        <td className="flex items-center gap-1.5 py-2">
+                          <button
+                            type="button"
+                            onClick={() => setUnitForm(u)}
+                            className="p-1.5 rounded-lg bg-blue-50 text-[#2563EB]"
+                          >
+                            <Edit3 className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setUnits((prev) => prev.filter((x) => x.id !== u.id))}
+                            className="p-1.5 rounded-lg bg-red-50 text-red-600"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <form
+            onSubmit={handleSaveUnit}
+            className="lg:col-span-4 bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-3 h-fit"
+          >
+            <h3 className="text-sm font-extrabold text-slate-900">Add / Edit Unit</h3>
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">Unit Name *</label>
+              <input
+                type="text"
+                required
+                value={unitForm.name}
+                onChange={(e) => setUnitForm({ ...unitForm, name: e.target.value })}
+                placeholder="e.g. Square Feet"
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">Unit Code *</label>
+              <input
+                type="text"
+                required
+                value={unitForm.code}
+                onChange={(e) => setUnitForm({ ...unitForm, code: e.target.value })}
+                placeholder="e.g. SQFT"
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">Unit Type</label>
+              <select
+                value={unitForm.type}
+                onChange={(e) => setUnitForm({ ...unitForm, type: e.target.value as any })}
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white"
+              >
+                {['Area', 'Length', 'Volume', 'Time', 'Service', 'Weight', 'Quantity'].map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <button
+              type="submit"
+              className="w-full py-2.5 rounded-xl bg-[#2563EB] text-white text-xs font-bold"
+            >
+              Save Unit
+            </button>
+          </form>
+        </div>
+      )}
+
+      {/* ============================================================ */}
+      {/* TAB 4: SCOPE MASTER (image copy 71.png) */}
+      {/* ============================================================ */}
+      {activeTab === 'scope' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div className="lg:col-span-8 bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-3">
+            <h2 className="text-base font-extrabold text-slate-900">
+              Scope Master ({scopes.length})
+            </h2>
+            <input
+              type="text"
+              value={scopeSearch}
+              onChange={(e) => setScopeSearch(e.target.value)}
+              placeholder="Search scope (e.g. Labour Only, Turnkey...)"
+              className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs"
+            />
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs min-w-[540px]">
+                <thead>
+                  <tr className="border-b border-slate-200 text-slate-500 uppercase text-[10px]">
+                    <th className="py-2">Scope Name</th>
+                    <th>Code</th>
+                    <th>Description / Inclusions</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {scopes
+                    .filter((s) => s.name.toLowerCase().includes(scopeSearch.toLowerCase()))
+                    .map((s) => (
+                      <tr key={s.id}>
+                        <td className="py-2.5 font-bold text-slate-900">{s.name}</td>
+                        <td className="font-mono text-slate-600">{s.code}</td>
+                        <td className="text-slate-600">{s.description}</td>
+                        <td>
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                              s.active ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+                            }`}
+                          >
+                            {s.active ? 'Active' : 'Inactive'}
+                          </span>
+                        </td>
+                        <td className="flex items-center gap-1.5 py-2">
+                          <button
+                            type="button"
+                            onClick={() => setScopeForm(s)}
+                            className="p-1.5 rounded-lg bg-blue-50 text-[#2563EB]"
+                          >
+                            <Edit3 className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setScopes((prev) => prev.filter((x) => x.id !== s.id))}
+                            className="p-1.5 rounded-lg bg-red-50 text-red-600"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <form
+            onSubmit={handleSaveScope}
+            className="lg:col-span-4 bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-3 h-fit"
+          >
+            <h3 className="text-sm font-extrabold text-slate-900">Add / Edit Scope</h3>
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">Scope Name *</label>
+              <input
+                type="text"
+                required
+                value={scopeForm.name}
+                onChange={(e) => setScopeForm({ ...scopeForm, name: e.target.value })}
+                placeholder="e.g. Labour Only"
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">Scope Code *</label>
+              <input
+                type="text"
+                required
+                value={scopeForm.code}
+                onChange={(e) => setScopeForm({ ...scopeForm, code: e.target.value })}
+                placeholder="e.g. LAB"
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                Description / Inclusions
+              </label>
+              <textarea
+                rows={3}
+                value={scopeForm.description}
+                onChange={(e) => setScopeForm({ ...scopeForm, description: e.target.value })}
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
+              />
+            </div>
+            <button
+              type="submit"
+              className="w-full py-2.5 rounded-xl bg-[#2563EB] text-white text-xs font-bold"
+            >
+              Save Scope
+            </button>
+          </form>
+        </div>
+      )}
+
+      {/* ============================================================ */}
+      {/* TAB 5: L1 BASE RATES (image copy 70.png) */}
+      {/* ============================================================ */}
+      {activeTab === 'l1_rates' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div className="lg:col-span-8 bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-3">
+            <h2 className="text-base font-extrabold text-slate-900">
+              L1 Base Rate Management (Auto +10% Max Cap)
+            </h2>
+            <div className="overflow-x-auto max-h-[460px]">
+              <table className="w-full text-left text-xs min-w-[580px]">
+                <thead>
+                  <tr className="border-b border-slate-200 text-slate-500 uppercase text-[10px]">
+                    <th className="py-2">Item / Service Name</th>
+                    <th>Unit</th>
+                    <th>Scope</th>
+                    <th>L1 Base (₹)</th>
+                    <th>Max (+10%)</th>
+                    <th>Edit</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {rateItems.slice(0, 24).map((item) => (
+                    <tr
+                      key={item.id}
+                      onClick={() => {
+                        setL1SelectedItemId(item.id);
+                        setL1RateDraft(item.l1Rate);
+                        setL1UnitDraft(item.unit);
+                        setL1ScopeDraft(item.scope);
+                      }}
+                      className={`cursor-pointer ${
+                        l1SelectedItemId === item.id ? 'bg-blue-50/70' : 'hover:bg-slate-50'
+                      }`}
+                    >
+                      <td className="py-2.5 font-bold text-slate-900">{item.name}</td>
+                      <td>{item.unit}</td>
+                      <td>{item.scope}</td>
+                      <td className="font-bold">₹{item.l1Rate.toLocaleString('en-IN')}</td>
+                      <td className="font-extrabold text-emerald-700">
+                        ₹{item.maxRate.toLocaleString('en-IN')}
+                      </td>
+                      <td>
+                        <Edit3 className="w-3.5 h-3.5 text-[#2563EB]" />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <form
+            onSubmit={handleSaveL1Rate}
+            className="lg:col-span-4 bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-3 h-fit"
+          >
+            <h3 className="text-sm font-extrabold text-slate-900">Add / Edit L1 Base Rate</h3>
+            <p className="text-xs font-semibold text-[#2563EB]">
+              {rateItems.find((i) => i.id === l1SelectedItemId)?.name}
+            </p>
+            <div className="grid grid-cols-2 gap-2.5">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  L1 Base Rate (₹)
+                </label>
+                <input
+                  type="number"
+                  step="0.5"
+                  value={l1RateDraft}
+                  onChange={(e) => setL1RateDraft(Number(e.target.value) || 0)}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold"
+                />
+              </div>
+              <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
+                <p className="text-[10px] font-bold text-emerald-700">Max Rate (L1 + 10%)</p>
+                <p className="text-base font-extrabold text-emerald-900">
+                  ₹{(l1RateDraft * 1.1).toFixed(2)}
+                </p>
+              </div>
+            </div>
+
+            <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+              <label className="block text-xs font-bold text-slate-700">
+                Test Partner Submitted Rate (₹)
+              </label>
+              <input
+                type="number"
+                value={testPartnerRate}
+                onChange={(e) => setTestPartnerRate(Number(e.target.value) || 0)}
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white"
+              />
+              {testPartnerRate <= l1RateDraft * 1.1 ? (
+                <p className="text-[11px] font-bold text-emerald-700 flex items-center gap-1">
+                  <CheckCircle2 className="w-3.5 h-3.5" /> Rate within permissible limit
+                </p>
+              ) : (
+                <p className="text-[11px] font-bold text-red-600 flex items-center gap-1">
+                  <AlertTriangle className="w-3.5 h-3.5" /> Exceeds +10% cap — blocked from publication
+                </p>
+              )}
+            </div>
+
+            <button
+              type="submit"
+              className="w-full py-2.5 rounded-xl bg-[#2563EB] text-white text-xs font-bold"
+            >
+              Save L1 Rate
+            </button>
+          </form>
+        </div>
+      )}
+
+      {/* ============================================================ */}
+      {/* TAB 6: LOCATION-WISE RATES (image copy 65.png) */}
+      {/* ============================================================ */}
+      {activeTab === 'location_rates' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div className="lg:col-span-8 bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-3">
+            <h2 className="text-base font-extrabold text-slate-900">
+              Location-wise Rate Management ({locationRates.length})
+            </h2>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs min-w-[600px]">
+                <thead>
+                  <tr className="border-b border-slate-200 text-slate-500 uppercase text-[10px]">
+                    <th className="py-2">Location (State / City / PIN)</th>
+                    <th>Item</th>
+                    <th>Unit</th>
+                    <th>L1 Base (₹)</th>
+                    <th>Max (+10%)</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {locationRates.map((loc) => (
+                    <tr key={loc.id}>
+                      <td className="py-2.5 font-bold text-slate-900">
+                        {loc.state} / {loc.city} ({loc.pinCode})
+                      </td>
+                      <td>{loc.itemName}</td>
+                      <td>{loc.unit}</td>
+                      <td className="font-bold">₹{loc.l1Rate}</td>
+                      <td className="font-extrabold text-emerald-700">₹{loc.maxRate}</td>
+                      <td>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setLocationRates((prev) => prev.filter((x) => x.id !== loc.id))
+                          }
+                          className="p-1.5 rounded-lg bg-red-50 text-red-600"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <form
+            onSubmit={handleSaveLocationRate}
+            className="lg:col-span-4 bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-3 h-fit"
+          >
+            <h3 className="text-sm font-extrabold text-slate-900">Add / Edit Location Rate</h3>
+            <input
+              type="text"
+              value={locForm.state}
+              onChange={(e) => setLocForm({ ...locForm, state: e.target.value })}
+              placeholder="State"
+              className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
+            />
+            <div className="grid grid-cols-2 gap-2">
+              <input
+                type="text"
+                value={locForm.city}
+                onChange={(e) => setLocForm({ ...locForm, city: e.target.value })}
+                placeholder="City / Area"
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
+              />
+              <input
+                type="text"
+                value={locForm.pinCode}
+                onChange={(e) => setLocForm({ ...locForm, pinCode: e.target.value })}
+                placeholder="PIN Code"
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                Local L1 Rate (₹)
+              </label>
+              <input
+                type="number"
+                value={locForm.l1Rate}
+                onChange={(e) => setLocForm({ ...locForm, l1Rate: Number(e.target.value) || 0 })}
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold"
+              />
+              <p className="text-[11px] text-emerald-700 font-bold mt-1">
+                Max Cap (+10%): ₹{(locForm.l1Rate * 1.1).toFixed(2)}
+              </p>
+            </div>
+            <button
+              type="submit"
+              className="w-full py-2.5 rounded-xl bg-[#2563EB] text-white text-xs font-bold"
+            >
+              Save Location Rate
+            </button>
+          </form>
+        </div>
+      )}
+
+      {/* ============================================================ */}
+      {/* TAB 7: RATE CARD APPROVALS (image copy 66.png) */}
+      {/* ============================================================ */}
+      {activeTab === 'approvals' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div className="lg:col-span-7 bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-3">
+            <h2 className="text-base font-extrabold text-slate-900">
+              Rate Card Approvals ({submissions.length})
+            </h2>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs min-w-[540px]">
+                <thead>
+                  <tr className="border-b border-slate-200 text-slate-500 uppercase text-[10px]">
+                    <th className="py-2">Rate Card ID</th>
+                    <th>Submitted By</th>
+                    <th>Category</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {submissions.map((s) => (
+                    <tr
+                      key={s.id}
+                      onClick={() => setSelectedSubmissionId(s.id)}
+                      className={`cursor-pointer ${
+                        selectedSubmissionId === s.id ? 'bg-blue-50/70' : 'hover:bg-slate-50'
+                      }`}
+                    >
+                      <td className="py-2.5 font-extrabold text-[#2563EB]">{s.id}</td>
+                      <td className="font-bold text-slate-900">{s.submittedBy}</td>
+                      <td>{s.categoryName}</td>
+                      <td>
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                            s.status === 'Approved'
+                              ? 'bg-emerald-100 text-emerald-800'
+                              : s.status === 'Rejected'
+                              ? 'bg-red-100 text-red-700'
+                              : 'bg-amber-100 text-amber-800'
+                          }`}
+                        >
+                          {s.status}
+                        </span>
+                      </td>
+                      <td className="py-2">
+                        <Eye className="w-4 h-4 text-[#2563EB]" />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {selectedSubmission && (
+            <div className="lg:col-span-5 bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-3">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-sm font-extrabold text-slate-900">
+                    {selectedSubmission.submittedBy}
+                  </h3>
+                  <p className="text-[11px] text-slate-500">
+                    {selectedSubmission.id} · {selectedSubmission.categoryName} · {selectedSubmission.planName}
+                  </p>
+                </div>
+                <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">
+                  {selectedSubmission.status}
+                </span>
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-slate-200 text-slate-500 text-[10px]">
+                      <th className="py-1.5">Item</th>
+                      <th>Cap</th>
+                      <th>Partner</th>
+                      <th>Check</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {selectedSubmission.items.map((it) => {
+                      const overCap = it.partnerRate > it.maxRate;
+                      return (
+                        <tr key={it.name}>
+                          <td className="py-2 font-semibold text-slate-800">{it.name}</td>
+                          <td>₹{it.maxRate}</td>
+                          <td className={`font-bold ${overCap ? 'text-red-600' : 'text-slate-900'}`}>
+                            ₹{it.partnerRate}
+                          </td>
+                          <td>
+                            {overCap ? (
+                              <span className="text-[10px] font-bold text-red-600">Exceeds Cap</span>
+                            ) : (
+                              <span className="text-[10px] font-bold text-emerald-700">OK</span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => handleSubmissionAction(selectedSubmission.id, 'Approved')}
+                  className="py-2 rounded-xl bg-[#10B981] text-white text-xs font-bold"
+                >
+                  Approve
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleSubmissionAction(selectedSubmission.id, 'Rejected')}
+                  className="py-2 rounded-xl bg-[#EF4444] text-white text-xs font-bold"
+                >
+                  Reject
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleSubmissionAction(selectedSubmission.id, 'Revision')}
+                  className="py-2 rounded-xl bg-[#7C3AED] text-white text-xs font-bold"
+                >
+                  Revise
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ============================================================ */}
+      {/* TAB 8: SERVICE PROVIDERS (image copy 67.png) */}
+      {/* ============================================================ */}
+      {activeTab === 'providers' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div className="lg:col-span-8 bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs overflow-x-auto">
+            <h2 className="text-base font-extrabold text-slate-900 mb-3">
+              Service Provider Management ({providers.length})
+            </h2>
+            <table className="w-full text-left text-xs min-w-[540px]">
+              <thead>
+                <tr className="border-b border-slate-200 text-slate-500 uppercase text-[10px]">
+                  <th className="py-2">Provider / Business</th>
+                  <th>Category</th>
+                  <th>Location</th>
+                  <th>Contact</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {providers.map((p) => (
+                  <tr
+                    key={p.id}
+                    onClick={() => setSelectedProviderId(p.id)}
+                    className={`cursor-pointer ${
+                      selectedProviderId === p.id ? 'bg-blue-50/70' : 'hover:bg-slate-50'
+                    }`}
+                  >
+                    <td className="py-2.5 font-bold text-slate-900">{p.name}</td>
+                    <td>{p.category}</td>
+                    <td>{p.city}</td>
+                    <td>{p.phone}</td>
+                    <td>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          p.status === 'Approved'
+                            ? 'bg-emerald-100 text-emerald-800'
+                            : 'bg-amber-100 text-amber-800'
+                        }`}
+                      >
+                        {p.status}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {selectedProvider && (
+            <div className="lg:col-span-4 bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-3 h-fit">
+              <h3 className="text-sm font-extrabold text-slate-900">Service Provider Details</h3>
+              <p className="text-base font-extrabold text-[#1E3A8A]">{selectedProvider.name}</p>
+              <div className="text-xs text-slate-600 space-y-1">
+                <p>Phone: <strong>{selectedProvider.phone}</strong></p>
+                <p>Email: <strong>{selectedProvider.email}</strong></p>
+                <p>City: <strong>{selectedProvider.city}</strong></p>
+                <p>GST: <strong>{selectedProvider.gst}</strong></p>
+              </div>
+              <div className="flex gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setProviders((prev) =>
+                      prev.map((x) => (x.id === selectedProvider.id ? { ...x, status: 'Approved' } : x))
+                    );
+                    onShowToast(`Approved ${selectedProvider.name}`);
+                  }}
+                  className="flex-1 py-2 rounded-xl bg-[#10B981] text-white text-xs font-bold"
+                >
+                  Approve
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setProviders((prev) =>
+                      prev.map((x) => (x.id === selectedProvider.id ? { ...x, status: 'Suspended' } : x))
+                    );
+                    onShowToast(`Suspended ${selectedProvider.name}`);
+                  }}
+                  className="flex-1 py-2 rounded-xl bg-[#EF4444] text-white text-xs font-bold"
+                >
+                  Suspend
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ============================================================ */}
+      {/* TAB 9: MATERIAL SUPPLIERS (image copy 68.png) */}
+      {/* ============================================================ */}
+      {activeTab === 'suppliers' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div className="lg:col-span-8 bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs overflow-x-auto">
+            <h2 className="text-base font-extrabold text-slate-900 mb-3">
+              Material Supplier Management ({suppliers.length})
+            </h2>
+            <table className="w-full text-left text-xs min-w-[540px]">
+              <thead>
+                <tr className="border-b border-slate-200 text-slate-500 uppercase text-[10px]">
+                  <th className="py-2">Supplier / Business</th>
+                  <th>Materials</th>
+                  <th>Location</th>
+                  <th>Rating</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {suppliers.map((s) => (
+                  <tr
+                    key={s.id}
+                    onClick={() => setSelectedSupplierId(s.id)}
+                    className={`cursor-pointer ${
+                      selectedSupplierId === s.id ? 'bg-blue-50/70' : 'hover:bg-slate-50'
+                    }`}
+                  >
+                    <td className="py-2.5 font-bold text-slate-900">{s.name}</td>
+                    <td>{s.categories}</td>
+                    <td>{s.city}</td>
+                    <td>⭐ {s.rating}</td>
+                    <td>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          s.status === 'Approved'
+                            ? 'bg-emerald-100 text-emerald-800'
+                            : 'bg-amber-100 text-amber-800'
+                        }`}
+                      >
+                        {s.status}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {selectedSupplier && (
+            <div className="lg:col-span-4 bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-3 h-fit">
+              <h3 className="text-sm font-extrabold text-slate-900">Supplier Details</h3>
+              <p className="text-base font-extrabold text-[#1E3A8A]">{selectedSupplier.name}</p>
+              <div className="text-xs text-slate-600 space-y-1">
+                <p>Phone: <strong>{selectedSupplier.phone}</strong></p>
+                <p>Email: <strong>{selectedSupplier.email}</strong></p>
+                <p>Materials: <strong>{selectedSupplier.categories}</strong></p>
+                <p>GST: <strong>{selectedSupplier.gst}</strong></p>
+              </div>
+              <div className="flex gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSuppliers((prev) =>
+                      prev.map((x) => (x.id === selectedSupplier.id ? { ...x, status: 'Approved' } : x))
+                    );
+                    onShowToast(`Approved supplier ${selectedSupplier.name}`);
+                  }}
+                  className="flex-1 py-2 rounded-xl bg-[#10B981] text-white text-xs font-bold"
+                >
+                  Approve
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSuppliers((prev) =>
+                      prev.map((x) => (x.id === selectedSupplier.id ? { ...x, status: 'Suspended' } : x))
+                    );
+                    onShowToast(`Suspended supplier ${selectedSupplier.name}`);
+                  }}
+                  className="flex-1 py-2 rounded-xl bg-[#EF4444] text-white text-xs font-bold"
+                >
+                  Suspend
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ============================================================ */}
+      {/* TAB 10: SUBSCRIPTION PLANS (image copy 69.png) */}
+      {/* ============================================================ */}
+      {activeTab === 'plans' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div className="lg:col-span-8 bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap gap-1.5">
+                {(['All', 'Service Provider', 'Material Supplier'] as const).map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => setPlanFilterType(t)}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold ${
+                      planFilterType === t
+                        ? 'bg-[#2563EB] text-white'
+                        : 'bg-slate-100 text-slate-700'
+                    }`}
+                  >
+                    {t === 'All' ? 'All Plans' : `${t} Plans`}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => setPlanModalOpen(true)}
+                className="px-3 py-1.5 rounded-xl bg-[#2563EB] text-white text-xs font-bold flex items-center gap-1"
+              >
+                <Plus className="w-3.5 h-3.5" /> Add Plan
+              </button>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs min-w-[540px]">
+                <thead>
+                  <tr className="border-b border-slate-200 text-slate-500 uppercase text-[10px]">
+                    <th className="py-2">Plan Name</th>
+                    <th>Plan Type</th>
+                    <th>Duration</th>
+                    <th>Price (₹)</th>
+                    <th>Subscribers</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {subPlans
+                    .filter((p) => planFilterType === 'All' || p.planType.includes(planFilterType))
+                    .map((p) => (
+                      <tr
+                        key={p.id}
+                        onClick={() => setSelectedPlanId(p.id)}
+                        className={`cursor-pointer ${
+                          selectedPlanId === p.id ? 'bg-blue-50/70' : 'hover:bg-slate-50'
+                        }`}
+                      >
+                        <td className="py-2.5 font-bold text-slate-900">{p.name}</td>
+                        <td>{p.planType}</td>
+                        <td>{p.duration}</td>
+                        <td className="font-extrabold">₹{p.price.toLocaleString('en-IN')}</td>
+                        <td>{p.subscribers}</td>
+                        <td>
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                              p.status === 'Active'
+                                ? 'bg-emerald-100 text-emerald-800'
+                                : 'bg-amber-100 text-amber-800'
+                            }`}
+                          >
+                            {p.status}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {selectedPlan && (
+            <div className="lg:col-span-4 bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-3 h-fit">
+              <h3 className="text-sm font-extrabold text-slate-900">Plan Details</h3>
+              <p className="text-base font-extrabold text-[#1E3A8A]">{selectedPlan.name}</p>
+              <p className="text-xs text-slate-500">
+                {selectedPlan.planType} · {selectedPlan.duration} · ₹
+                {selectedPlan.price.toLocaleString('en-IN')}
+              </p>
+              <ul className="space-y-1.5 text-xs text-slate-700">
+                {selectedPlan.features.map((f) => (
+                  <li key={f} className="flex items-center gap-1.5">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-[#10B981]" />
+                    <span>{f}</span>
+                  </li>
+                ))}
+              </ul>
+              <div className="flex gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSubPlans((prev) =>
+                      prev.map((x) =>
+                        x.id === selectedPlan.id
+                          ? { ...x, status: x.status === 'Active' ? 'Suspended' : 'Active' }
+                          : x
+                      )
+                    );
+                    onShowToast(`Toggled status for ${selectedPlan.name}`);
+                  }}
+                  className="flex-1 py-2 rounded-xl bg-amber-500 text-white text-xs font-bold"
+                >
+                  {selectedPlan.status === 'Active' ? 'Suspend' : 'Activate'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSubPlans((prev) => prev.filter((x) => x.id !== selectedPlan.id));
+                    onShowToast(`Deleted plan ${selectedPlan.name}`);
+                  }}
+                  className="flex-1 py-2 rounded-xl bg-[#EF4444] text-white text-xs font-bold"
+                >
+                  Delete
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Create Category Modal */}
+      {catModalOpen && (
+        <div className="fixed inset-0 z-[80] bg-slate-900/50 flex items-center justify-center p-4">
+          <form
+            onSubmit={handleCreateCategory}
+            className="w-full max-w-md bg-white rounded-3xl p-5 shadow-2xl space-y-3"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-extrabold text-slate-900">Create New Category</h3>
+              <button type="button" onClick={() => setCatModalOpen(false)}>
+                <X className="w-4 h-4 text-slate-500" />
+              </button>
+            </div>
+            <input
+              type="text"
+              required
+              value={newCatForm.name}
+              onChange={(e) => setNewCatForm({ ...newCatForm, name: e.target.value })}
+              placeholder="Category Name *"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
+            />
+            <select
+              value={newCatForm.type}
+              onChange={(e) => setNewCatForm({ ...newCatForm, type: e.target.value as any })}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white"
+            >
+              <option value="Service">Service Provider Category</option>
+              <option value="Supplier">Material Supplier Category</option>
+              <option value="Both">Both Service &amp; Supplier</option>
+            </select>
+            <textarea
+              rows={2}
+              value={newCatForm.description}
+              onChange={(e) => setNewCatForm({ ...newCatForm, description: e.target.value })}
+              placeholder="Short description"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
+            />
+            <button
+              type="submit"
+              className="w-full py-3 rounded-xl bg-[#2563EB] text-white font-bold text-sm"
+            >
+              Create Category
+            </button>
+          </form>
+        </div>
+      )}
+
+      {/* Create Service / Material Item Modal */}
+      {itemModalOpen && (
+        <div className="fixed inset-0 z-[80] bg-slate-900/50 flex items-center justify-center p-4">
+          <form
+            onSubmit={handleCreateRateItem}
+            className="w-full max-w-md bg-white rounded-3xl p-5 shadow-2xl space-y-3"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-extrabold text-slate-900">Create Rate Item</h3>
+              <button type="button" onClick={() => setItemModalOpen(false)}>
+                <X className="w-4 h-4 text-slate-500" />
+              </button>
+            </div>
+            <select
+              value={newItemForm.categoryId}
+              onChange={(e) => setNewItemForm({ ...newItemForm, categoryId: e.target.value })}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs bg-white"
+            >
+              {categories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+            <input
+              type="text"
+              required
+              value={newItemForm.name}
+              onChange={(e) => setNewItemForm({ ...newItemForm, name: e.target.value })}
+              placeholder="Service / Material Item Name *"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
+            />
+            <div className="grid grid-cols-2 gap-2.5">
+              <select
+                value={newItemForm.unit}
+                onChange={(e) => setNewItemForm({ ...newItemForm, unit: e.target.value })}
+                className="px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white"
+              >
+                {units.map((u) => (
+                  <option key={u.id} value={u.name}>
+                    {u.name}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={newItemForm.scope}
+                onChange={(e) => setNewItemForm({ ...newItemForm, scope: e.target.value })}
+                className="px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white"
+              >
+                {scopes.map((s) => (
+                  <option key={s.id} value={s.name}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="grid grid-cols-2 gap-2.5">
+              <input
+                type="number"
+                value={newItemForm.l1Rate}
+                onChange={(e) => setNewItemForm({ ...newItemForm, l1Rate: Number(e.target.value) })}
+                placeholder="L1 Base Rate (₹)"
+                className="px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold"
+              />
+              <div className="px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800 flex items-center">
+                Max: ₹{(Number(newItemForm.l1Rate || 0) * 1.1).toFixed(2)}
+              </div>
+            </div>
+            <button
+              type="submit"
+              className="w-full py-3 rounded-xl bg-[#2563EB] text-white font-bold text-sm"
+            >
+              Add Rate Item
+            </button>
+          </form>
+        </div>
+      )}
+
+      {/* Create Subscription Plan Modal */}
+      {planModalOpen && (
+        <div className="fixed inset-0 z-[80] bg-slate-900/50 flex items-center justify-center p-4">
+          <form
+            onSubmit={handleCreatePlan}
+            className="w-full max-w-md bg-white rounded-3xl p-5 shadow-2xl space-y-3"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-extrabold text-slate-900">Create Subscription Plan</h3>
+              <button type="button" onClick={() => setPlanModalOpen(false)}>
+                <X className="w-4 h-4 text-slate-500" />
+              </button>
+            </div>
+            <input
+              type="text"
+              required
+              value={newPlanForm.name}
+              onChange={(e) => setNewPlanForm({ ...newPlanForm, name: e.target.value })}
+              placeholder="Plan Name (e.g. Pro Plus)"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
+            />
+            <select
+              value={newPlanForm.planType}
+              onChange={(e) => setNewPlanForm({ ...newPlanForm, planType: e.target.value as any })}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white"
+            >
+              <option value="Service Provider">Service Provider</option>
+              <option value="Material Supplier">Material Supplier</option>
+              <option value="Both (Provider + Supplier)">Both (Provider + Supplier)</option>
+            </select>
+            <div className="grid grid-cols-2 gap-2.5">
+              <input
+                type="text"
+                value={newPlanForm.duration}
+                onChange={(e) => setNewPlanForm({ ...newPlanForm, duration: e.target.value })}
+                placeholder="Duration (e.g. 12 Months)"
+                className="px-3 py-2 rounded-xl border border-slate-200 text-sm"
+              />
+              <input
+                type="number"
+                value={newPlanForm.price}
+                onChange={(e) => setNewPlanForm({ ...newPlanForm, price: Number(e.target.value) })}
+                placeholder="Price (₹)"
+                className="px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold"
+              />
+            </div>
+            <button
+              type="submit"
+              className="w-full py-3 rounded-xl bg-[#2563EB] text-white font-bold text-sm"
+            >
+              Save Plan
+            </button>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+};

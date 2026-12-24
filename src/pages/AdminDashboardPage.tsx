@@ -56,6 +56,7 @@ import {
   PricingSettingsModal
 } from '../components/admin/AdminModals';
 import { AdminPartnersSection } from '../components/admin/AdminPartnersSection';
+import { AdminCategoryRateSection } from '../components/admin/AdminCategoryRateSection';
 
 export type AdminSectionKey =
   | 'dashboard'
@@ -64,7 +65,8 @@ export type AdminSectionKey =
   | 'payments'
   | '3d_models'
   | 'calculator_pdfs'
-  | 'partners';
+  | 'partners'
+  | 'category_rate_management';
 
 type DateRangeKey = 'today' | 'week' | 'month' | 'year' | 'custom';
 
@@ -75,7 +77,8 @@ const SIDEBAR_ITEMS: { key: AdminSectionKey; label: string; icon: React.ElementT
   { key: 'payments', label: 'Payments', icon: CreditCard },
   { key: '3d_models', label: '3D Models', icon: Box },
   { key: 'calculator_pdfs', label: 'Calculator PDFs', icon: FileText },
-  { key: 'partners', label: 'Partners', icon: Handshake }
+  { key: 'partners', label: 'Partners', icon: Handshake },
+  { key: 'category_rate_management', label: 'Category & Rate Management', icon: Tag }
 ];
 
 const INITIAL_USERS: AdminUserItem[] = [
@@ -2430,6 +2433,13 @@ export const AdminDashboardPage: React.FC = () => {
           {activeSection === 'partners' && (
             <AdminPartnersSection onShowToast={showToast} onExportCsv={exportCsv} />
           )}
+
+          {/* ================================================================= */}
+          {/* 8. CATEGORY & RATE MANAGEMENT (image copy 59-72.png) */}
+          {/* ================================================================= */}
+          {activeSection === 'category_rate_management' && (
+            <AdminCategoryRateSection onShowToast={showToast} onExportCsv={exportCsv} />
+          )}
         </main>
       </div>
 
@@ -2459,7 +2469,7 @@ export const AdminDashboardPage: React.FC = () => {
         <button
           onClick={() => setMobileDrawerOpen(true)}
           className={`flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl text-[10px] font-bold ${
-            ['subscriptions', 'calculator_pdfs', 'partners'].includes(activeSection) ? 'bg-[#0E7C86] text-white' : 'text-slate-500'
+            ['subscriptions', 'calculator_pdfs', 'partners', 'category_rate_management'].includes(activeSection) ? 'bg-[#0E7C86] text-white' : 'text-slate-500'
           }`}
         >
           <SlidersHorizontal className="w-4 h-4" />
