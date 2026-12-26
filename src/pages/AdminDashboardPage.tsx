@@ -63,7 +63,6 @@ export type AdminSectionKey =
   | 'dashboard'
   | 'users'
   | 'payments'
-  | '3d_models'
   | 'partners'
   | 'category_rate_management'
   | 'subscription_plans';
@@ -74,7 +73,6 @@ const SIDEBAR_ITEMS: { key: AdminSectionKey; label: string; icon: React.ElementT
   { key: 'dashboard', label: 'Dashboard', icon: LayoutGrid },
   { key: 'users', label: 'Users', icon: Users },
   { key: 'payments', label: 'Payments', icon: CreditCard },
-  { key: '3d_models', label: '3D Models', icon: Box },
   { key: 'partners', label: 'Partners', icon: Handshake },
   { key: 'category_rate_management', label: 'Category & Rate Management', icon: Tag },
   { key: 'subscription_plans', label: 'Subscription Plans', icon: Crown }
@@ -128,7 +126,7 @@ export const AdminDashboardPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const mainRef = useRef<HTMLElement>(null);
 
-  const validSections: AdminSectionKey[] = ['dashboard', 'users', 'payments', '3d_models', 'partners', 'category_rate_management', 'subscription_plans'];
+  const validSections: AdminSectionKey[] = ['dashboard', 'users', 'payments', 'partners', 'category_rate_management', 'subscription_plans'];
   const paramSection = searchParams.get('section') as AdminSectionKey | null;
   const [activeSection, setActiveSection] = useState<AdminSectionKey>(
     paramSection && validSections.includes(paramSection) ? paramSection : 'dashboard'
@@ -710,7 +708,7 @@ export const AdminDashboardPage: React.FC = () => {
                   </div>
                 </button>
 
-                <button onClick={() => navigateTo('3d_models')} className="text-left bg-gradient-to-br from-amber-50 to-white p-3.5 rounded-2xl border border-amber-100 shadow-xs hover:shadow-md transition-all flex items-center gap-3">
+                <button onClick={() => { setPayTab('3D Model'); navigateTo('payments'); }} className="text-left bg-gradient-to-br from-amber-50 to-white p-3.5 rounded-2xl border border-amber-100 shadow-xs hover:shadow-md transition-all flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
                     <Box className="w-5 h-5" />
                   </div>
@@ -1529,6 +1527,25 @@ export const AdminDashboardPage: React.FC = () => {
                   </table>
                 </div>
 
+                {/* 3D Model & Calculator PDF Earnings + Price Edit Bar */}
+                <div className="mb-3 p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                  <div className="text-xs">
+                    <div className="font-bold text-slate-900">3D Model &amp; Calculator PDF Earnings &amp; Pricing</div>
+                    <div className="text-[11px] text-slate-500">
+                      3D Revenue: ₹ 4,92,000 • PDF Revenue: ₹ 2,76,500 • Active Download Fee: ₹{pricingConfig.pdfPrice} (PDF) / ₹{pricingConfig.modelDownloadPrice} (3D)
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setPricingModalOpen(true)}
+                      className="px-3 py-1.5 rounded-xl bg-[#0E7C86] hover:bg-[#0b636b] text-white text-xs font-bold flex items-center gap-1"
+                    >
+                      <Edit3 className="w-3.5 h-3.5" /> Edit 3D &amp; PDF Prices
+                    </button>
+                  </div>
+                </div>
+
                 {/* Mobile Cards */}
                 <div className="md:hidden space-y-2">
                   {filteredPayments.map(p => (
@@ -1549,519 +1566,6 @@ export const AdminDashboardPage: React.FC = () => {
             </div>
           )}
 
-          {/* ================================================================= */}
-          {/* 5. 3D MODELS (image copy 36.png) */}
-          {/* ================================================================= */}
-          {activeSection === '3d_models' && (
-            <div className="max-w-[1400px] mx-auto space-y-3">
-              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-teal-50 border border-teal-200 text-teal-700 flex items-center justify-center shrink-0">
-                    <Box className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h1 className="text-lg sm:text-xl font-black text-slate-900">3D Model Management</h1>
-                    <p className="text-xs text-slate-500">Manage 3D model generations, downloads, payments and pricing.</p>
-                  </div>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <DateFilterBar />
-                  <button
-                    type="button"
-                    onClick={() => window.print()}
-                    className="px-3 py-1.5 rounded-xl bg-[#093649] hover:bg-[#0B4358] text-white text-xs font-bold flex items-center gap-1.5 print:hidden"
-                  >
-                    <FileText className="w-3.5 h-3.5" />
-                    <span>Reports &amp; Print</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => exportCsv('buildmitra_gst_payments_report.csv', filteredPayments)}
-                    className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold flex items-center gap-1.5 print:hidden"
-                  >
-                    <Download className="w-3.5 h-3.5" />
-                    <span>GST / CSV</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* 4 KPI Cards */}
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                {[
-                  { label: 'Total 3D Models', val: fmtCount(4892), pct: '+14.7%', cls: 'from-sky-50 to-white border-sky-100' },
-                  { label: 'Total Downloads', val: fmtCount(3721), pct: '+12.4%', cls: 'from-emerald-50 to-white border-emerald-100' },
-                  { label: '3D Model Revenue', val: fmtRupee(492000), pct: '+18.2%', cls: 'from-amber-50 to-white border-amber-100' },
-                  { label: 'Unique Users', val: fmtCount(2146), pct: '+9.5%', cls: 'from-purple-50 to-white border-purple-100' }
-                ].map(c => (
-                  <div key={c.label} className={`bg-gradient-to-br ${c.cls} p-4 rounded-2xl border shadow-xs`}>
-                    <div className="text-[11px] font-semibold text-slate-500">{c.label}</div>
-                    <div className="text-xl font-black text-slate-900 mt-1">{c.val}</div>
-                    <div className="text-[10px] font-bold text-emerald-600 mt-0.5">↑ {c.pct}</div>
-                  </div>
-                ))}
-              </div>
-
-              {/* 3D Studio Row: Generator Form + Interactive Preview + Details */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-                {/* Generate 3D Model Form */}
-                <form onSubmit={handleGenerate3DModel} className="lg:col-span-3 bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3 text-xs">
-                  <h3 className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
-                    <Sparkles className="w-4 h-4 text-teal-600" /> Generate 3D Model
-                  </h3>
-                  <div>
-                    <label className="block text-[11px] font-semibold text-slate-500 mb-1">Project Type</label>
-                    <select value={genForm.projectType} onChange={e => setGenForm({ ...genForm, projectType: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white font-semibold">
-                      <option>Residential</option>
-                      <option>Commercial</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-semibold text-slate-500 mb-1">Design Style</label>
-                    <select value={genForm.style} onChange={e => setGenForm({ ...genForm, style: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white font-semibold">
-                      <option>Modern</option>
-                      <option>Contemporary</option>
-                      <option>Glass Facade</option>
-                    </select>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <div>
-                      <label className="block text-[11px] font-semibold text-slate-500 mb-1">Floors</label>
-                      <select value={genForm.floors} onChange={e => setGenForm({ ...genForm, floors: e.target.value })} className="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-white font-semibold">
-                        <option>G+1 (2 Floors)</option>
-                        <option>G+2 (3 Floors)</option>
-                        <option>G+4 (5 Floors)</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-semibold text-slate-500 mb-1">Plot Size</label>
-                      <select value={genForm.plotSize} onChange={e => setGenForm({ ...genForm, plotSize: e.target.value })} className="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-white font-semibold">
-                        <option>30 × 40 ft</option>
-                        <option>40 × 60 ft</option>
-                        <option>60 × 80 ft</option>
-                      </select>
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <div>
-                      <label className="block text-[11px] font-semibold text-slate-500 mb-1">Built-up Area</label>
-                      <input value={genForm.area} onChange={e => setGenForm({ ...genForm, area: e.target.value })} className="w-full px-2.5 py-2 rounded-xl border border-slate-200 font-semibold" />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-semibold text-slate-500 mb-1">Orientation</label>
-                      <select value={genForm.orientation} onChange={e => setGenForm({ ...genForm, orientation: e.target.value })} className="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-white font-semibold">
-                        <option>East</option>
-                        <option>North</option>
-                        <option>West</option>
-                      </select>
-                    </div>
-                  </div>
-                  <button type="submit" className="w-full py-2.5 rounded-xl bg-[#0E7C86] hover:bg-[#0b636b] text-white font-bold flex items-center justify-center gap-1.5 shadow-sm">
-                    <Sparkles className="w-4 h-4" /> Generate 3D Model
-                  </button>
-                </form>
-
-                {/* 3D Preview Stage */}
-                <div className="lg:col-span-6 bg-slate-900 rounded-2xl overflow-hidden relative min-h-[260px] shadow-sm border border-slate-200">
-                  <img src={selectedModel.previewImage} alt={selectedModel.name} className="w-full h-full object-cover min-h-[260px] max-h-[340px]" />
-                  <div className="absolute top-3 left-3 flex items-center gap-1.5 bg-slate-900/75 backdrop-blur-md p-1 rounded-xl text-white text-[11px] font-bold">
-                    <button onClick={() => setModelViewMode('3d')} className={`px-2.5 py-1 rounded-lg ${modelViewMode === '3d' ? 'bg-[#0E7C86]' : 'hover:bg-white/10'}`}>3D View</button>
-                    <button onClick={() => setModelViewMode('walkthrough')} className={`px-2.5 py-1 rounded-lg ${modelViewMode === 'walkthrough' ? 'bg-[#0E7C86]' : 'hover:bg-white/10'}`}>Walkthrough</button>
-                    <button onClick={() => setModelViewMode('360')} className={`px-2.5 py-1 rounded-lg ${modelViewMode === '360' ? 'bg-[#0E7C86]' : 'hover:bg-white/10'}`}>360°</button>
-                  </div>
-                  <div className="absolute bottom-3 left-3 bg-slate-900/80 backdrop-blur-xs text-white px-3 py-1.5 rounded-xl text-xs font-bold">
-                    {selectedModel.name} • {modelViewMode.toUpperCase()}
-                  </div>
-                </div>
-
-                {/* Model Details */}
-                <div className="lg:col-span-3 bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex flex-col justify-between text-xs">
-                  <div>
-                    <h3 className="text-sm font-bold text-slate-800 mb-3 flex items-center gap-1.5">
-                      <Layers className="w-4 h-4 text-teal-600" /> Model Details
-                    </h3>
-                    <div className="space-y-2.5">
-                      <div className="flex justify-between"><span className="text-slate-500">Model Name</span><span className="font-bold text-slate-900">{selectedModel.name}</span></div>
-                      <div className="flex justify-between"><span className="text-slate-500">Model ID</span><span className="font-mono font-bold text-slate-700">{selectedModel.id}</span></div>
-                      <div className="flex justify-between"><span className="text-slate-500">Created By</span><span className="font-bold text-slate-800">{selectedModel.user}</span></div>
-                      <div className="flex justify-between"><span className="text-slate-500">Created On</span><span className="text-slate-700">{selectedModel.date}, {selectedModel.time}</span></div>
-                      <div className="flex justify-between items-center"><span className="text-slate-500">Status</span><span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-bold text-[10px]">Completed</span></div>
-                      <div className="flex justify-between"><span className="text-slate-500">Price</span><span className="font-black text-slate-900">₹ {selectedModel.amount.toLocaleString('en-IN')}</span></div>
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2 pt-4">
-                    <button onClick={() => showToast(`Downloading ${selectedModel.id}.glb...`)} className="py-2 rounded-xl bg-[#0E7C86] hover:bg-[#0b636b] text-white font-bold flex items-center justify-center gap-1">
-                      <Download className="w-3.5 h-3.5" /> Download 3D
-                    </button>
-                    <button onClick={() => showToast(`Share link copied for ${selectedModel.id}`)} className="py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold flex items-center justify-center gap-1">
-                      <Share2 className="w-3.5 h-3.5" /> Share
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {/* Middle Row matching Calculator PDFs (media_1796365572444_82adfde6.jpg): Trend + 3D Model Pricing + Revenue Summary */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-                <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
-                  <div className="flex items-center justify-between mb-3">
-                    <h3 className="text-sm font-bold text-slate-800">3D Downloads Trend</h3>
-                    <div className="flex bg-slate-100 p-0.5 rounded-lg text-[10px] font-bold">
-                      {(['Downloads', 'Revenue'] as const).map(t => (
-                        <button key={t} onClick={() => setModelChartTab(t)} className={`px-2.5 py-1 rounded-md ${modelChartTab === t ? 'bg-[#0E7C86] text-white' : 'text-slate-600'}`}>{t}</button>
-                      ))}
-                    </div>
-                  </div>
-                  <AreaLineChart
-                    yPrefix={modelChartTab === 'Downloads' ? '' : '₹ '}
-                    points={[
-                      { label: '1 Nov', value: modelChartTab === 'Downloads' ? 68 : 102000 },
-                      { label: '5 Nov', value: modelChartTab === 'Downloads' ? 115 : 172000 },
-                      { label: '10 Nov', value: modelChartTab === 'Downloads' ? 175 : 262000 },
-                      { label: '15 Nov', value: modelChartTab === 'Downloads' ? 210 : 315000 },
-                      { label: '20 Nov', value: modelChartTab === 'Downloads' ? 275 : 412000 },
-                      { label: '25 Nov', value: modelChartTab === 'Downloads' ? 310 : 465000 },
-                      { label: '30 Nov', value: modelChartTab === 'Downloads' ? 355 : 532000 }
-                    ]}
-                    fillId="model3DTrendGrad"
-                  />
-                </div>
-
-                {/* 3D Model Pricing */}
-                <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex flex-col justify-between space-y-3 text-xs">
-                  <div>
-                    <h3 className="text-sm font-bold text-slate-800">3D Model Pricing</h3>
-                    <p className="text-[11px] text-slate-500">Set the price for 3D generation & model downloads.</p>
-                  </div>
-
-                  <div className="space-y-2.5">
-                    <div>
-                      <label className="block font-semibold text-slate-600 mb-1">Price per 3D Generation</label>
-                      <div className="flex items-center justify-between gap-3">
-                        <div className="relative flex-1">
-                          <span className="absolute left-3 top-1/2 -translate-y-1/2 font-bold text-slate-500">₹</span>
-                          <input
-                            type="number"
-                            disabled={modelGenFree}
-                            value={modelGenFree ? 0 : modelGenPriceInput}
-                            onChange={e => setModelGenPriceInput(e.target.value)}
-                            className="w-full pl-7 pr-3 py-2 rounded-xl border border-slate-200 font-bold text-slate-900 disabled:bg-slate-100"
-                          />
-                        </div>
-                        <label className="inline-flex items-center gap-2 font-semibold text-slate-700 cursor-pointer shrink-0">
-                          <span>Make it Free</span>
-                          <input type="checkbox" checked={modelGenFree} onChange={e => setModelGenFree(e.target.checked)} className="w-4 h-4 accent-[#0E7C86]" />
-                        </label>
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="block font-semibold text-slate-600 mb-1">Price per 3D Download</label>
-                      <div className="flex items-center justify-between gap-3">
-                        <div className="relative flex-1">
-                          <span className="absolute left-3 top-1/2 -translate-y-1/2 font-bold text-slate-500">₹</span>
-                          <input
-                            type="number"
-                            disabled={modelDownFree}
-                            value={modelDownFree ? 0 : modelDownPriceInput}
-                            onChange={e => setModelDownPriceInput(e.target.value)}
-                            className="w-full pl-7 pr-3 py-2 rounded-xl border border-slate-200 font-bold text-slate-900 disabled:bg-slate-100"
-                          />
-                        </div>
-                        <label className="inline-flex items-center gap-2 font-semibold text-slate-700 cursor-pointer shrink-0">
-                          <span>Make it Free</span>
-                          <input type="checkbox" checked={modelDownFree} onChange={e => setModelDownFree(e.target.checked)} className="w-4 h-4 accent-[#0E7C86]" />
-                        </label>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="p-2.5 rounded-xl bg-sky-50 border border-sky-100 text-[11px] text-sky-800">
-                    Changes will apply to new generations & downloads only.
-                  </div>
-
-                  <button
-                    onClick={async () => {
-                      const genP = modelGenFree ? 0 : Math.max(0, Number(modelGenPriceInput) || 0);
-                      const downP = modelDownFree ? 0 : Math.max(0, Number(modelDownPriceInput) || 0);
-                      setPricingConfig(prev => ({
-                        ...prev,
-                        modelGenPrice: genP,
-                        modelGenFree,
-                        modelDownloadPrice: downP,
-                        modelDownloadFree: modelDownFree
-                      }));
-                      addAudit('price', `Updated 3D pricing: Generation ${modelGenFree ? 'Free' : `₹${genP}`}, Download ${modelDownFree ? 'Free' : `₹${downP}`}`);
-                      showToast(`3D Model prices updated (Generation: ${modelGenFree ? 'Free' : `₹${genP}`}, Download: ${modelDownFree ? 'Free' : `₹${downP}`})`);
-                      try {
-                        await api.updatePricingSettings({
-                          modelGenPrice: genP,
-                          modelGenFree,
-                          modelDownloadPrice: downP,
-                          modelDownloadFree: modelDownFree
-                        });
-                      } catch {}
-                    }}
-                    className="w-full py-2.5 rounded-xl bg-[#0E7C86] hover:bg-[#0b636b] text-white font-bold"
-                  >
-                    Update Price
-                  </button>
-                </div>
-
-                {/* 3D Revenue Summary */}
-                <div className="lg:col-span-3 bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3 text-xs">
-                  <h3 className="text-sm font-bold text-slate-800">Revenue Summary</h3>
-                  <div className="space-y-2.5">
-                    <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-100 flex justify-between">
-                      <span className="text-slate-600 font-semibold">3D Revenue (This Month)</span>
-                      <span className="font-black text-slate-900">₹ 4,92,000</span>
-                    </div>
-                    <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex justify-between">
-                      <span className="text-slate-600 font-semibold">3D Revenue (This Week)</span>
-                      <span className="font-bold text-slate-900">₹ 1,18,400</span>
-                    </div>
-                    <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex justify-between">
-                      <span className="text-slate-600 font-semibold">3D Revenue (Today)</span>
-                      <span className="font-bold text-slate-900">₹ 16,490</span>
-                    </div>
-                    <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex justify-between">
-                      <span className="text-slate-600 font-semibold">Total 3D Downloads</span>
-                      <span className="font-bold text-slate-900">3,721</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* 3D Models Table & Settings */}
-              <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    {([
-                      { k: 'all', label: `All Models (${models3D.length})` },
-                      { k: 'downloads', label: 'Downloads (3,721)' },
-                      { k: 'payments', label: 'Payments' },
-                      { k: 'calculator', label: '3D Cost & Engineering Calculator' },
-                      { k: 'settings', label: 'Pricing Settings' }
-                    ] as const).map(t => (
-                      <button key={t.k} onClick={() => setModelTab(t.k)} className={`px-3 py-1.5 rounded-xl text-xs font-bold ${modelTab === t.k ? 'bg-[#0E7C86] text-white' : 'bg-slate-100 text-slate-600'}`}>
-                        {t.label}
-                      </button>
-                    ))}
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <input value={modelSearch} onChange={e => setModelSearch(e.target.value)} placeholder="Search model or user..." className="px-3 py-1.5 rounded-xl border border-slate-200 text-xs" />
-                    <button onClick={() => exportCsv('3d_models.csv', filteredModels)} className="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold flex items-center gap-1">
-                      <Download className="w-3.5 h-3.5 text-emerald-600" /> Export
-                    </button>
-                  </div>
-                </div>
-
-                {modelTab === 'calculator' ? (
-                  <div className="space-y-4 pt-1">
-                    {/* Turnkey 3D Project Cost & Material Estimator */}
-                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-                      <div className="lg:col-span-5 bg-slate-50 rounded-2xl border border-slate-200 p-4 space-y-3 text-xs">
-                        <div className="flex items-center justify-between">
-                          <h4 className="font-black text-slate-900 text-sm flex items-center gap-1.5">
-                            <Calculator className="w-4 h-4 text-[#0E7C86]" />
-                            <span>3D Construction Cost Estimator</span>
-                          </h4>
-                          <span className="text-[10px] font-bold bg-teal-50 text-teal-700 px-2 py-0.5 rounded-full">
-                            {selectedModel.name}
-                          </span>
-                        </div>
-
-                        <div>
-                          <div className="flex justify-between font-bold text-slate-700 mb-1">
-                            <span>Built-up Area (Sq.Ft)</span>
-                            <span className="text-[#0E7C86]">{modelCalcArea.toLocaleString('en-IN')} sq.ft</span>
-                          </div>
-                          <input
-                            type="range"
-                            min={500}
-                            max={15000}
-                            step={50}
-                            value={modelCalcArea}
-                            onChange={e => setModelCalcArea(Number(e.target.value))}
-                            className="w-full accent-[#0E7C86]"
-                          />
-                          <input
-                            type="number"
-                            min={100}
-                            value={modelCalcArea}
-                            onChange={e => setModelCalcArea(Math.max(100, Number(e.target.value) || 0))}
-                            className="mt-2 w-full px-3 py-2 rounded-xl border border-slate-200 bg-white font-bold"
-                          />
-                        </div>
-
-                        <div>
-                          <label className="block font-bold text-slate-700 mb-1.5">Construction Material Grade</label>
-                          <div className="grid grid-cols-3 gap-2">
-                            {([
-                              { k: 'Standard', rate: 1500 },
-                              { k: 'Premium', rate: 1850 },
-                              { k: 'Luxury', rate: 2300 }
-                            ] as const).map(g => (
-                              <button
-                                key={g.k}
-                                type="button"
-                                onClick={() => setModelCalcGrade(g.k)}
-                                className={`p-2.5 rounded-xl border text-center transition-all ${
-                                  modelCalcGrade === g.k
-                                    ? 'bg-[#0E7C86] text-white border-[#0E7C86] shadow-xs'
-                                    : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
-                                }`}
-                              >
-                                <div className="font-bold">{g.k}</div>
-                                <div className="text-[10px] opacity-85">₹{g.rate}/sq.ft</div>
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-
-                        {(() => {
-                          const rate = modelCalcGrade === 'Standard' ? 1500 : modelCalcGrade === 'Luxury' ? 2300 : 1850;
-                          const total = modelCalcArea * rate;
-                          return (
-                            <div className="p-3.5 rounded-xl bg-gradient-to-r from-[#093649] to-[#0E7C86] text-white flex items-center justify-between">
-                              <div>
-                                <div className="text-[10px] text-teal-100 uppercase font-bold">Estimated Turnkey Cost</div>
-                                <div className="text-xl font-black mt-0.5">₹ {total.toLocaleString('en-IN')}</div>
-                              </div>
-                              <div className="text-right text-[11px] text-teal-100">
-                                <div>{modelCalcGrade} Spec</div>
-                                <div className="font-bold text-white">₹{rate} / sq.ft</div>
-                              </div>
-                            </div>
-                          );
-                        })()}
-                      </div>
-
-                      {/* 6-Item Civil Cost & Material Breakdown */}
-                      <div className="lg:col-span-7 bg-slate-50 rounded-2xl border border-slate-200 p-4 space-y-3 text-xs">
-                        <h4 className="font-black text-slate-900 text-sm">Civil Material & Execution Breakdown (IS 456)</h4>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                          {(() => {
-                            const rate = modelCalcGrade === 'Standard' ? 1500 : modelCalcGrade === 'Luxury' ? 2300 : 1850;
-                            const total = modelCalcArea * rate;
-                            return [
-                              { name: 'Cement & Concrete', pct: 16.4, color: 'bg-blue-500' },
-                              { name: 'Steel Reinforcement (TMT)', pct: 24.6, color: 'bg-emerald-500' },
-                              { name: 'Sand & Aggregates', pct: 12.3, color: 'bg-amber-500' },
-                              { name: 'Bricks & Masonry Blocks', pct: 10.2, color: 'bg-purple-500' },
-                              { name: 'Labour & Masonry Execution', pct: 22.5, color: 'bg-cyan-600' },
-                              { name: 'Plumbing, Electrical & Paint', pct: 14.0, color: 'bg-rose-500' }
-                            ].map(item => (
-                              <div key={item.name} className="bg-white p-3 rounded-xl border border-slate-200 space-y-1.5">
-                                <div className="flex items-center justify-between">
-                                  <span className="font-bold text-slate-800">{item.name}</span>
-                                  <span className="font-black text-slate-900">₹ {Math.round((total * item.pct) / 100).toLocaleString('en-IN')}</span>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                  <div className="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                                    <div className={`h-full ${item.color}`} style={{ width: `${item.pct * 3}%` }} />
-                                  </div>
-                                  <span className="text-[10px] font-bold text-slate-500">{item.pct}%</span>
-                                </div>
-                              </div>
-                            ));
-                          })()}
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* All 19 Engineering Calculators Grid */}
-                    <div className="space-y-2.5">
-                      <div className="flex items-center justify-between">
-                        <h4 className="font-black text-slate-900 text-sm">All 19 Civil & Structural Engineering Calculators</h4>
-                        <span className="text-[11px] font-semibold text-slate-500">Click any calculator to compute BOQ & quantities</span>
-                      </div>
-                      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5 text-xs">
-                        {ALL_19_CALCULATORS.map(calc => (
-                          <button
-                            key={calc.id}
-                            type="button"
-                            onClick={() => setActive3DCalculator(calc)}
-                            className="p-3 rounded-xl border border-slate-200 bg-slate-50 hover:bg-teal-50 hover:border-teal-300 text-left transition-all flex flex-col justify-between gap-1.5"
-                          >
-                            <div className="flex items-center justify-between">
-                              <span className="text-[10px] font-black text-[#0E7C86] bg-teal-50 px-1.5 py-0.5 rounded">{calc.number}</span>
-                              <span className="text-[10px] font-semibold text-slate-400">{calc.category}</span>
-                            </div>
-                            <div className="font-bold text-slate-800 leading-snug line-clamp-2">{calc.title}</div>
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                ) : modelTab === 'settings' ? (
-                  <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-                    <div>
-                      <div className="font-bold text-slate-800 text-sm">3D Model Generation & Download Pricing</div>
-                      <p className="text-slate-500 mt-0.5">
-                        Generation Price: <strong>{pricingConfig.modelGenFree ? 'Free' : `₹ ${pricingConfig.modelGenPrice}`}</strong> • Download Price: <strong>{pricingConfig.modelDownloadFree ? 'Free' : `₹ ${pricingConfig.modelDownloadPrice}`}</strong>
-                      </p>
-                    </div>
-                    <button onClick={() => setPricingModalOpen(true)} className="px-4 py-2 rounded-xl bg-[#0E7C86] text-white font-bold">
-                      Configure 3D Pricing
-                    </button>
-                  </div>
-                ) : (
-                  <>
-                    <div className="hidden md:block overflow-x-auto">
-                      <table className="w-full text-left text-xs">
-                        <thead className="bg-slate-50 text-slate-500 border-y border-slate-200">
-                          <tr>
-                            <th className="p-2.5">Preview</th>
-                            <th className="p-2.5">Model Name</th>
-                            <th className="p-2.5">User</th>
-                            <th className="p-2.5">Project Type</th>
-                            <th className="p-2.5">Floors</th>
-                            <th className="p-2.5">Area</th>
-                            <th className="p-2.5">Amount</th>
-                            <th className="p-2.5">Payment ID</th>
-                            <th className="p-2.5">Status</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-100">
-                          {filteredModels.map(m => (
-                            <tr key={m.id} onClick={() => setSelectedModel(m)} className="hover:bg-slate-50 cursor-pointer">
-                              <td className="p-2.5"><img src={m.previewImage} alt={m.name} className="w-16 h-10 rounded-lg object-cover border border-slate-200" /></td>
-                              <td className="p-2.5 font-bold text-slate-800">{m.name}</td>
-                              <td className="p-2.5 text-slate-700">{m.user}</td>
-                              <td className="p-2.5 text-slate-600">{m.projectType}</td>
-                              <td className="p-2.5 font-semibold text-slate-700">{m.floors}</td>
-                              <td className="p-2.5 text-slate-600">{m.area}</td>
-                              <td className="p-2.5 font-bold text-slate-900">₹ {m.amount.toLocaleString('en-IN')}</td>
-                              <td className="p-2.5 font-mono text-slate-500">{m.paymentId}</td>
-                              <td className="p-2.5"><span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-bold text-[10px]">{m.status}</span></td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-
-                    {/* Mobile Cards */}
-                    <div className="md:hidden space-y-2">
-                      {filteredModels.map(m => (
-                        <div key={m.id} onClick={() => setSelectedModel(m)} className="p-3 rounded-xl border border-slate-200 bg-slate-50 flex items-center gap-3">
-                          <img src={m.previewImage} alt={m.name} className="w-16 h-12 rounded-lg object-cover shrink-0" />
-                          <div className="flex-1 min-w-0 text-xs">
-                            <div className="font-bold text-slate-900 truncate">{m.name}</div>
-                            <div className="text-[11px] text-slate-500">{m.user} • {m.floors} • {m.area}</div>
-                          </div>
-                          <div className="text-right text-xs">
-                            <div className="font-bold text-slate-900">₹ {m.amount}</div>
-                            <span className="text-[10px] font-bold text-emerald-600">{m.status}</span>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </>
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* ================================================================= */}
           {/* 7. PARTNERS (image copy 40.png) */}
           {/* ================================================================= */}
           {activeSection === 'partners' && (
@@ -2090,7 +1594,7 @@ export const AdminDashboardPage: React.FC = () => {
           { key: 'dashboard' as AdminSectionKey, label: 'Dashboard', icon: LayoutGrid },
           { key: 'users' as AdminSectionKey, label: 'Users', icon: Users },
           { key: 'payments' as AdminSectionKey, label: 'Payments', icon: CreditCard },
-          { key: '3d_models' as AdminSectionKey, label: '3D Models', icon: Box }
+          { key: 'partners' as AdminSectionKey, label: 'Partners', icon: Handshake }
         ].map(tab => {
           const Icon = tab.icon;
           const active = activeSection === tab.key;
@@ -2110,7 +1614,7 @@ export const AdminDashboardPage: React.FC = () => {
         <button
           onClick={() => setMobileDrawerOpen(true)}
           className={`flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl text-[10px] font-bold ${
-            ['partners', 'category_rate_management', 'subscription_plans'].includes(activeSection) ? 'bg-[#0E7C86] text-white' : 'text-slate-500'
+            ['category_rate_management', 'subscription_plans'].includes(activeSection) ? 'bg-[#0E7C86] text-white' : 'text-slate-500'
           }`}
         >
           <SlidersHorizontal className="w-4 h-4" />
