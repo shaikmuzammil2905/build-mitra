@@ -114,6 +114,12 @@ export const AdminCategoryRateSection: React.FC<Props> = ({ onShowToast, onExpor
     order: 31,
   });
 
+  const [editingRateItem, setEditingRateItem] = useState<UniversalRateItem | null>(null);
+  const [editingCategory, setEditingCategory] = useState<UniversalCategory | null>(null);
+  const [editingLocRate, setEditingLocRate] = useState<LocationRateItem | null>(null);
+  const [unitModalOpen, setUnitModalOpen] = useState(false);
+  const [scopeModalOpen, setScopeModalOpen] = useState(false);
+
   const [capPct, setCapPct] = useState<number>(0);
   const [rateItems, setRateItems] = useState<UniversalRateItem[]>(() => generateAll240RateItems(0));
   const [itemFilterCat, setItemFilterCat] = useState<string>('CAT-01');
@@ -584,16 +590,40 @@ export const AdminCategoryRateSection: React.FC<Props> = ({ onShowToast, onExpor
                   <p className="text-xs text-slate-500 mt-0.5">{selectedCategory.description}</p>
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setNewItemForm({ ...newItemForm, categoryId: selectedCategory.id });
-                  setItemModalOpen(true);
-                }}
-                className="px-3.5 py-2 rounded-xl bg-[#2563EB] text-white text-xs font-bold flex items-center gap-1"
-              >
-                <Plus className="w-3.5 h-3.5" /> Add Item
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEditingCategory({ ...selectedCategory })}
+                  className="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-blue-50 text-[#2563EB] text-xs font-bold flex items-center gap-1"
+                  title="Edit Category"
+                >
+                  <Edit3 className="w-3.5 h-3.5" /> Edit
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (categories.length <= 1) return;
+                    const rem = categories.filter((c) => c.id !== selectedCategory.id);
+                    setCategories(rem);
+                    setSelectedCatId(rem[0].id);
+                    onShowToast(`Deleted category "${selectedCategory.name}"`);
+                  }}
+                  className="px-3 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold flex items-center gap-1"
+                  title="Delete Category"
+                >
+                  <Trash2 className="w-3.5 h-3.5" /> Delete
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNewItemForm({ ...newItemForm, categoryId: selectedCategory.id });
+                    setItemModalOpen(true);
+                  }}
+                  className="px-3.5 py-2 rounded-xl bg-[#2563EB] text-white text-xs font-bold flex items-center gap-1"
+                >
+                  <Plus className="w-3.5 h-3.5" /> Add Item
+                </button>
+              </div>
             </div>
 
             <div className="flex flex-wrap gap-1.5">
@@ -637,6 +667,7 @@ export const AdminCategoryRateSection: React.FC<Props> = ({ onShowToast, onExpor
                     <th>L1 Base (₹)</th>
                     <th>Max (+{capPct}%)</th>
                     <th>Marketplace</th>
+                    <th>Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -669,6 +700,29 @@ export const AdminCategoryRateSection: React.FC<Props> = ({ onShowToast, onExpor
                           }
                           className="w-4 h-4 rounded text-emerald-600"
                         />
+                      </td>
+                      <td>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setEditingRateItem({ ...item })}
+                            className="p-1.5 rounded-lg bg-blue-50 text-[#2563EB] hover:bg-blue-100"
+                            title="Edit Item"
+                          >
+                            <Edit3 className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setRateItems((prev) => prev.filter((x) => x.id !== item.id));
+                              onShowToast(`Deleted ${item.name}`);
+                            }}
+                            className="p-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-100"
+                            title="Delete Item"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -817,16 +871,27 @@ export const AdminCategoryRateSection: React.FC<Props> = ({ onShowToast, onExpor
                       ₹{item.maxRate.toLocaleString('en-IN')}
                     </td>
                     <td>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setRateItems((prev) => prev.filter((x) => x.id !== item.id));
-                          onShowToast(`Removed item ${item.name}`);
-                        }}
-                        className="p-1.5 rounded-lg bg-[#EF4444] text-white hover:bg-red-700"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setEditingRateItem({ ...item })}
+                          className="p-1.5 rounded-lg bg-[#2563EB] text-white hover:bg-blue-700"
+                          title="Edit Item"
+                        >
+                          <Edit3 className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setRateItems((prev) => prev.filter((x) => x.id !== item.id));
+                            onShowToast(`Removed item ${item.name}`);
+                          }}
+                          className="p-1.5 rounded-lg bg-[#EF4444] text-white hover:bg-red-700"
+                          title="Delete Item"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -910,8 +975,9 @@ export const AdminCategoryRateSection: React.FC<Props> = ({ onShowToast, onExpor
                           <td className="flex items-center gap-1.5 py-2">
                             <button
                               type="button"
-                              onClick={() => setUnitForm(u)}
+                              onClick={() => { setUnitForm(u); setUnitModalOpen(true); }}
                               className="p-1.5 rounded-lg bg-blue-50 text-[#2563EB]"
+                              title="Edit Unit"
                             >
                               <Edit3 className="w-3.5 h-3.5" />
                             </button>
@@ -1054,8 +1120,9 @@ export const AdminCategoryRateSection: React.FC<Props> = ({ onShowToast, onExpor
                           <td className="flex items-center gap-1.5 py-2">
                             <button
                               type="button"
-                              onClick={() => setScopeForm(s)}
+                              onClick={() => { setScopeForm(s); setScopeModalOpen(true); }}
                               className="p-1.5 rounded-lg bg-blue-50 text-[#2563EB]"
+                              title="Edit Scope"
                             >
                               <Edit3 className="w-3.5 h-3.5" />
                             </button>
@@ -1195,7 +1262,31 @@ export const AdminCategoryRateSection: React.FC<Props> = ({ onShowToast, onExpor
                           ₹{item.maxRate.toLocaleString('en-IN')}
                         </td>
                         <td>
-                          <Edit3 className="w-3.5 h-3.5 text-[#2563EB]" />
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setEditingRateItem({ ...item });
+                              }}
+                              className="p-1.5 rounded-lg bg-blue-50 text-[#2563EB]"
+                              title="Edit L1 Rate"
+                            >
+                              <Edit3 className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setRateItems((prev) => prev.filter((x) => x.id !== item.id));
+                                onShowToast(`Deleted ${item.name}`);
+                              }}
+                              className="p-1.5 rounded-lg bg-red-50 text-red-600"
+                              title="Delete Rate Item"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -1324,15 +1415,26 @@ export const AdminCategoryRateSection: React.FC<Props> = ({ onShowToast, onExpor
                         <td className="font-bold">₹{loc.l1Rate}</td>
                         <td className="font-extrabold text-emerald-700">₹{loc.maxRate}</td>
                         <td>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setLocationRates((prev) => prev.filter((x) => x.id !== loc.id))
-                            }
-                            className="p-1.5 rounded-lg bg-red-50 text-red-600"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => setEditingLocRate({ ...loc })}
+                              className="p-1.5 rounded-lg bg-blue-50 text-[#2563EB]"
+                              title="Edit Location Rate"
+                            >
+                              <Edit3 className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setLocationRates((prev) => prev.filter((x) => x.id !== loc.id))
+                              }
+                              className="p-1.5 rounded-lg bg-red-50 text-red-600"
+                              title="Delete Location Rate"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -1870,6 +1972,252 @@ export const AdminCategoryRateSection: React.FC<Props> = ({ onShowToast, onExpor
               </div>
             )}
           </div>
+        </div>
+      )}
+
+      {/* Edit Rate Item Popup Modal */}
+      {editingRateItem && (
+        <div className="fixed inset-0 z-[80] bg-slate-900/50 flex items-center justify-center p-4">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const updated: UniversalRateItem = {
+                ...editingRateItem,
+                maxRate: Number((editingRateItem.l1Rate * (1 + capPct / 100)).toFixed(2)),
+              };
+              setRateItems((prev) => prev.map((x) => (x.id === updated.id ? updated : x)));
+              setEditingRateItem(null);
+              onShowToast(`Updated ${updated.code} "${updated.name}" (${formatINR2(updated.l1Rate)})`);
+            }}
+            className="w-full max-w-md bg-white rounded-3xl p-5 shadow-2xl space-y-3"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-extrabold text-slate-900">Edit Rate Item ({editingRateItem.code})</h3>
+              <button type="button" onClick={() => setEditingRateItem(null)}>
+                <X className="w-4 h-4 text-slate-500" />
+              </button>
+            </div>
+            <input
+              type="text"
+              required
+              value={editingRateItem.name}
+              onChange={(e) => setEditingRateItem({ ...editingRateItem, name: e.target.value })}
+              placeholder="Item Name"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold"
+            />
+            <div className="grid grid-cols-3 gap-2">
+              <input
+                type="text"
+                value={editingRateItem.hsnSac}
+                onChange={(e) => setEditingRateItem({ ...editingRateItem, hsnSac: e.target.value })}
+                placeholder="HSN/SAC"
+                className="px-3 py-2 rounded-xl border border-slate-200 text-xs"
+              />
+              <input
+                type="number"
+                value={editingRateItem.gstPct}
+                onChange={(e) => setEditingRateItem({ ...editingRateItem, gstPct: Number(e.target.value) || 0 })}
+                placeholder="GST %"
+                className="px-3 py-2 rounded-xl border border-slate-200 text-xs"
+              />
+              <input
+                type="number"
+                step="0.5"
+                value={editingRateItem.l1Rate}
+                onChange={(e) => setEditingRateItem({ ...editingRateItem, l1Rate: Number(e.target.value) || 0 })}
+                placeholder="L1 Rate"
+                className="px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <select
+                value={editingRateItem.unit}
+                onChange={(e) => setEditingRateItem({ ...editingRateItem, unit: e.target.value })}
+                className="px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white"
+              >
+                {units.map((u) => (
+                  <option key={u.id} value={u.name}>{u.name}</option>
+                ))}
+              </select>
+              <select
+                value={editingRateItem.scope}
+                onChange={(e) => setEditingRateItem({ ...editingRateItem, scope: e.target.value })}
+                className="px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white"
+              >
+                {scopes.map((s) => (
+                  <option key={s.id} value={s.name}>{s.name}</option>
+                ))}
+              </select>
+            </div>
+            <button type="submit" className="w-full py-3 rounded-xl bg-[#2563EB] text-white font-bold text-sm">
+              Save Changes
+            </button>
+          </form>
+        </div>
+      )}
+
+      {/* Edit Category Popup Modal */}
+      {editingCategory && (
+        <div className="fixed inset-0 z-[80] bg-slate-900/50 flex items-center justify-center p-4">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              setCategories((prev) => prev.map((c) => (c.id === editingCategory.id ? editingCategory : c)));
+              setEditingCategory(null);
+              onShowToast(`Updated category "${editingCategory.name}"`);
+            }}
+            className="w-full max-w-md bg-white rounded-3xl p-5 shadow-2xl space-y-3"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-extrabold text-slate-900">Edit Category</h3>
+              <button type="button" onClick={() => setEditingCategory(null)}>
+                <X className="w-4 h-4 text-slate-500" />
+              </button>
+            </div>
+            <input
+              type="text"
+              required
+              value={editingCategory.name}
+              onChange={(e) => setEditingCategory({ ...editingCategory, name: e.target.value })}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold"
+            />
+            <textarea
+              rows={2}
+              value={editingCategory.description}
+              onChange={(e) => setEditingCategory({ ...editingCategory, description: e.target.value })}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs"
+            />
+            <button type="submit" className="w-full py-3 rounded-xl bg-[#2563EB] text-white font-bold text-sm">
+              Save Category
+            </button>
+          </form>
+        </div>
+      )}
+
+      {/* Edit Location Rate Popup Modal */}
+      {editingLocRate && (
+        <div className="fixed inset-0 z-[80] bg-slate-900/50 flex items-center justify-center p-4">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const updated: LocationRateItem = {
+                ...editingLocRate,
+                maxRate: Number((editingLocRate.l1Rate * (1 + capPct / 100)).toFixed(2)),
+              };
+              setLocationRates((prev) => prev.map((x) => (x.id === updated.id ? updated : x)));
+              setEditingLocRate(null);
+              onShowToast(`Updated location rate for ${updated.city}`);
+            }}
+            className="w-full max-w-sm bg-white rounded-3xl p-5 shadow-2xl space-y-3"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-extrabold text-slate-900">Edit Location Rate</h3>
+              <button type="button" onClick={() => setEditingLocRate(null)}>
+                <X className="w-4 h-4 text-slate-500" />
+              </button>
+            </div>
+            <input
+              type="text"
+              value={editingLocRate.city}
+              onChange={(e) => setEditingLocRate({ ...editingLocRate, city: e.target.value })}
+              className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold"
+            />
+            <input
+              type="text"
+              value={editingLocRate.pinCode}
+              onChange={(e) => setEditingLocRate({ ...editingLocRate, pinCode: e.target.value })}
+              className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
+            />
+            <input
+              type="number"
+              value={editingLocRate.l1Rate}
+              onChange={(e) => setEditingLocRate({ ...editingLocRate, l1Rate: Number(e.target.value) || 0 })}
+              className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold"
+            />
+            <button type="submit" className="w-full py-2.5 rounded-xl bg-[#2563EB] text-white font-bold text-xs">
+              Save Location Rate
+            </button>
+          </form>
+        </div>
+      )}
+
+      {/* Edit Unit Popup Modal */}
+      {unitModalOpen && (
+        <div className="fixed inset-0 z-[80] bg-slate-900/50 flex items-center justify-center p-4">
+          <form
+            onSubmit={(e) => {
+              handleSaveUnit(e);
+              setUnitModalOpen(false);
+            }}
+            className="w-full max-w-sm bg-white rounded-3xl p-5 shadow-2xl space-y-3"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-extrabold text-slate-900">Edit Measurement Unit</h3>
+              <button type="button" onClick={() => setUnitModalOpen(false)}>
+                <X className="w-4 h-4 text-slate-500" />
+              </button>
+            </div>
+            <input
+              type="text"
+              required
+              value={unitForm.name}
+              onChange={(e) => setUnitForm({ ...unitForm, name: e.target.value })}
+              className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold"
+            />
+            <input
+              type="text"
+              required
+              value={unitForm.code}
+              onChange={(e) => setUnitForm({ ...unitForm, code: e.target.value })}
+              className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
+            />
+            <button type="submit" className="w-full py-2.5 rounded-xl bg-[#2563EB] text-white font-bold text-xs">
+              Save Unit
+            </button>
+          </form>
+        </div>
+      )}
+
+      {/* Edit Scope Popup Modal */}
+      {scopeModalOpen && (
+        <div className="fixed inset-0 z-[80] bg-slate-900/50 flex items-center justify-center p-4">
+          <form
+            onSubmit={(e) => {
+              handleSaveScope(e);
+              setScopeModalOpen(false);
+            }}
+            className="w-full max-w-sm bg-white rounded-3xl p-5 shadow-2xl space-y-3"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-extrabold text-slate-900">Edit Scope Master</h3>
+              <button type="button" onClick={() => setScopeModalOpen(false)}>
+                <X className="w-4 h-4 text-slate-500" />
+              </button>
+            </div>
+            <input
+              type="text"
+              required
+              value={scopeForm.name}
+              onChange={(e) => setScopeForm({ ...scopeForm, name: e.target.value })}
+              className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold"
+            />
+            <input
+              type="text"
+              required
+              value={scopeForm.code}
+              onChange={(e) => setScopeForm({ ...scopeForm, code: e.target.value })}
+              className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
+            />
+            <textarea
+              rows={2}
+              value={scopeForm.description}
+              onChange={(e) => setScopeForm({ ...scopeForm, description: e.target.value })}
+              className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
+            />
+            <button type="submit" className="w-full py-2.5 rounded-xl bg-[#2563EB] text-white font-bold text-xs">
+              Save Scope
+            </button>
+          </form>
         </div>
       )}
 

@@ -6,7 +6,9 @@ import {
   Layers,
   Plus,
   RotateCcw,
+  Trash2,
   Truck,
+  Edit3,
   Users,
   X,
   XCircle,
@@ -29,6 +31,7 @@ export const AdminSubscriptionPlansSection: React.FC<Props> = ({ onShowToast }) 
   >('All');
   const [selectedPlanId, setSelectedPlanId] = useState<string>('SP-3');
   const [planModalOpen, setPlanModalOpen] = useState(false);
+  const [editingPlan, setEditingPlan] = useState<CategorySubscriptionPlan | null>(null);
   const [newPlanForm, setNewPlanForm] = useState({
     name: '',
     planType: 'Service Provider' as CategorySubscriptionPlan['planType'],
@@ -145,6 +148,7 @@ export const AdminSubscriptionPlansSection: React.FC<Props> = ({ onShowToast }) 
                   <th>Price (₹)</th>
                   <th>Subscribers</th>
                   <th>Status</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -185,6 +189,33 @@ export const AdminSubscriptionPlansSection: React.FC<Props> = ({ onShowToast }) 
                         >
                           {p.status}
                         </span>
+                      </td>
+                      <td>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setEditingPlan({ ...p });
+                            }}
+                            className="p-1.5 rounded-lg bg-blue-50 text-[#2563EB]"
+                            title="Edit Plan"
+                          >
+                            <Edit3 className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSubPlans((prev) => prev.filter((x) => x.id !== p.id));
+                              onShowToast(`Deleted plan ${p.name}`);
+                            }}
+                            className="p-1.5 rounded-lg bg-red-50 text-red-600"
+                            title="Delete Plan"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -242,6 +273,51 @@ export const AdminSubscriptionPlansSection: React.FC<Props> = ({ onShowToast }) 
           </div>
         )}
       </div>
+
+      {editingPlan && (
+        <div className="fixed inset-0 z-[80] bg-slate-900/50 flex items-center justify-center p-4">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              setSubPlans((prev) => prev.map((x) => (x.id === editingPlan.id ? editingPlan : x)));
+              setEditingPlan(null);
+              onShowToast(`Updated plan "${editingPlan.name}" (₹${editingPlan.price})`);
+            }}
+            className="w-full max-w-md bg-white rounded-3xl p-5 shadow-2xl space-y-3"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-extrabold text-slate-900">Edit Subscription Plan</h3>
+              <button type="button" onClick={() => setEditingPlan(null)}>
+                <X className="w-4 h-4 text-slate-500" />
+              </button>
+            </div>
+            <input
+              type="text"
+              required
+              value={editingPlan.name}
+              onChange={(e) => setEditingPlan({ ...editingPlan, name: e.target.value })}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold"
+            />
+            <div className="grid grid-cols-2 gap-2.5">
+              <input
+                type="text"
+                value={editingPlan.duration}
+                onChange={(e) => setEditingPlan({ ...editingPlan, duration: e.target.value })}
+                className="px-3 py-2 rounded-xl border border-slate-200 text-sm"
+              />
+              <input
+                type="number"
+                value={editingPlan.price}
+                onChange={(e) => setEditingPlan({ ...editingPlan, price: Number(e.target.value) || 0 })}
+                className="px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold"
+              />
+            </div>
+            <button type="submit" className="w-full py-3 rounded-xl bg-[#2563EB] text-white font-bold text-sm">
+              Save Plan Changes
+            </button>
+          </form>
+        </div>
+      )}
 
       {planModalOpen && (
         <div className="fixed inset-0 z-[80] bg-slate-900/50 flex items-center justify-center p-4">
