@@ -1568,6 +1568,208 @@ export const AdminDashboardPage: React.FC = () => {
             </div>
           )}
 
+          {activeSection === 'calculator_pdfs' && (
+            <div className="max-w-[1400px] mx-auto space-y-3">
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-teal-50 border border-teal-200 text-teal-700 flex items-center justify-center shrink-0">
+                    <FileText className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h1 className="text-lg sm:text-xl font-black text-slate-900">Calculator PDF Payments</h1>
+                    <p className="text-xs text-slate-500">Manage calculator quotation PDF downloads, payments and pricing.</p>
+                  </div>
+                </div>
+                <DateFilterBar />
+              </div>
+
+              {/* 4 KPI Cards */}
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <div className="bg-gradient-to-br from-sky-50 to-white p-4 rounded-2xl border border-sky-100 shadow-xs">
+                  <div className="text-[11px] font-semibold text-slate-500">Total PDF Downloads</div>
+                  <div className="text-xl font-black text-slate-900 mt-1">{fmtCount(3721)}</div>
+                  <div className="text-[10px] font-bold text-emerald-600 mt-0.5">â†‘ +12.4%</div>
+                </div>
+                <div className="bg-gradient-to-br from-emerald-50 to-white p-4 rounded-2xl border border-emerald-100 shadow-xs">
+                  <div className="text-[11px] font-semibold text-slate-500">Unique Users</div>
+                  <div className="text-xl font-black text-slate-900 mt-1">{fmtCount(2146)}</div>
+                  <div className="text-[10px] font-bold text-emerald-600 mt-0.5">â†‘ +9.5%</div>
+                </div>
+                <div className="bg-gradient-to-br from-amber-50 to-white p-4 rounded-2xl border border-amber-100 shadow-xs">
+                  <div className="text-[11px] font-semibold text-slate-500">PDF Revenue</div>
+                  <div className="text-xl font-black text-slate-900 mt-1">{fmtRupee(276500)}</div>
+                  <div className="text-[10px] font-bold text-emerald-600 mt-0.5">â†‘ +9.6%</div>
+                </div>
+                <div className="bg-gradient-to-br from-purple-50 to-white p-4 rounded-2xl border border-purple-100 shadow-xs">
+                  <div className="text-[11px] font-semibold text-slate-500">Avg. Per Download</div>
+                  <div className="text-xl font-black text-slate-900 mt-1">{pricingConfig.pdfFree ? 'â‚¹ 0' : `â‚¹ ${pricingConfig.pdfPrice}`}</div>
+                </div>
+              </div>
+
+              {/* Middle Row: Trend + Pricing Editor + Revenue Summary */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+                  <div className="flex items-center justify-between mb-3">
+                    <h3 className="text-sm font-bold text-slate-800">PDF Downloads Trend</h3>
+                    <div className="flex bg-slate-100 p-0.5 rounded-lg text-[10px] font-bold">
+                      {(['Downloads', 'Revenue'] as const).map(t => (
+                        <button key={t} onClick={() => setPdfChartTab(t)} className={`px-2.5 py-1 rounded-md ${pdfChartTab === t ? 'bg-[#0E7C86] text-white' : 'text-slate-600'}`}>{t}</button>
+                      ))}
+                    </div>
+                  </div>
+                  <AreaLineChart
+                    yPrefix={pdfChartTab === 'Downloads' ? '' : 'â‚¹ '}
+                    points={[
+                      { label: '1 Nov', value: pdfChartTab === 'Downloads' ? 60 : 18000 },
+                      { label: '5 Nov', value: pdfChartTab === 'Downloads' ? 120 : 36000 },
+                      { label: '10 Nov', value: pdfChartTab === 'Downloads' ? 190 : 57000 },
+                      { label: '15 Nov', value: pdfChartTab === 'Downloads' ? 210 : 63000 },
+                      { label: '20 Nov', value: pdfChartTab === 'Downloads' ? 310 : 93000 },
+                      { label: '25 Nov', value: pdfChartTab === 'Downloads' ? 345 : 103500 },
+                      { label: '30 Nov', value: pdfChartTab === 'Downloads' ? 430 : 129000 }
+                    ]}
+                    fillId="pdfTrendGrad"
+                  />
+                </div>
+
+                {/* Calculator PDF Pricing */}
+                <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex flex-col justify-between space-y-3 text-xs">
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-800">Calculator PDF Pricing</h3>
+                    <p className="text-[11px] text-slate-500">Set the price for quotation PDF downloads.</p>
+                  </div>
+                  <div className="space-y-2">
+                    <label className="block font-semibold text-slate-600">Price per PDF Download</label>
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="relative flex-1">
+                        <span className="absolute left-3 top-1/2 -translate-y-1/2 font-bold text-slate-500">â‚¹</span>
+                        <input
+                          type="number"
+                          disabled={pdfMakeFree}
+                          value={pdfMakeFree ? 0 : pdfPriceInput}
+                          onChange={e => setPdfPriceInput(e.target.value)}
+                          className="w-full pl-7 pr-3 py-2 rounded-xl border border-slate-200 font-bold text-slate-900 disabled:bg-slate-100"
+                        />
+                      </div>
+                      <label className="inline-flex items-center gap-2 font-semibold text-slate-700 cursor-pointer shrink-0">
+                        <span>Make it Free</span>
+                        <input type="checkbox" checked={pdfMakeFree} onChange={e => setPdfMakeFree(e.target.checked)} className="w-4 h-4 accent-[#0E7C86]" />
+                      </label>
+                    </div>
+                  </div>
+                  <div className="p-2.5 rounded-xl bg-sky-50 border border-sky-100 text-[11px] text-sky-800">
+                    Changes will apply to new downloads only.
+                  </div>
+                  <button onClick={handleUpdatePdfPricing} className="w-full py-2.5 rounded-xl bg-[#0E7C86] hover:bg-[#0b636b] text-white font-bold">
+                    Update Price
+                  </button>
+                </div>
+
+                {/* Revenue Summary */}
+                <div className="lg:col-span-3 bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3 text-xs">
+                  <h3 className="text-sm font-bold text-slate-800">Revenue Summary</h3>
+                  <div className="space-y-2.5">
+                    <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-100 flex justify-between">
+                      <span className="text-slate-600 font-semibold">PDF Revenue (This Month)</span>
+                      <span className="font-black text-slate-900">â‚¹ 2,76,500</span>
+                    </div>
+                    <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex justify-between">
+                      <span className="text-slate-600 font-semibold">PDF Revenue (This Week)</span>
+                      <span className="font-bold text-slate-900">â‚¹ 68,700</span>
+                    </div>
+                    <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex justify-between">
+                      <span className="text-slate-600 font-semibold">PDF Revenue (Today)</span>
+                      <span className="font-bold text-slate-900">â‚¹ 9,570</span>
+                    </div>
+                    <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex justify-between">
+                      <span className="text-slate-600 font-semibold">Total Downloads</span>
+                      <span className="font-bold text-slate-900">3,721</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* PDF Downloads Table */}
+              <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    {([
+                      { k: 'all', label: 'All Downloads (3,721)' },
+                      { k: 'paid', label: 'Paid Downloads (3,509)' },
+                      { k: 'free', label: 'Free Downloads (212)' }
+                    ] as const).map(t => (
+                      <button key={t.k} onClick={() => setPdfTab(t.k)} className={`px-3 py-1.5 rounded-xl text-xs font-bold ${pdfTab === t.k ? 'bg-[#0E7C86] text-white' : 'bg-slate-100 text-slate-600'}`}>
+                        {t.label}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <input value={pdfSearch} onChange={e => setPdfSearch(e.target.value)} placeholder="Search user, calculator, ID..." className="px-3 py-1.5 rounded-xl border border-slate-200 text-xs" />
+                    <button onClick={() => exportCsv('calculator_pdfs.csv', filteredPdfs)} className="px-3 py-1.5 rounded-xl bg-[#0E7C86] text-white text-xs font-bold flex items-center gap-1">
+                      <Download className="w-3.5 h-3.5" /> Download Report
+                    </button>
+                  </div>
+                </div>
+
+                <div className="hidden md:block overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-slate-50 text-slate-500 border-y border-slate-200">
+                      <tr>
+                        <th className="p-2.5">User</th>
+                        <th className="p-2.5">Calculator Type</th>
+                        <th className="p-2.5">Amount</th>
+                        <th className="p-2.5">Payment ID</th>
+                        <th className="p-2.5">Download Date & Time</th>
+                        <th className="p-2.5">Status</th>
+                        <th className="p-2.5 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {filteredPdfs.map(p => (
+                        <tr key={p.id}>
+                          <td className="p-2.5">
+                            <div className="font-bold text-slate-800">{p.user}</div>
+                            <div className="text-[10px] text-slate-500">{p.phone}</div>
+                          </td>
+                          <td className="p-2.5 font-semibold text-slate-700">{p.calcType}</td>
+                          <td className="p-2.5 font-bold text-slate-900">â‚¹ {p.amount}</td>
+                          <td className="p-2.5 font-mono text-slate-500">{p.id}</td>
+                          <td className="p-2.5 text-slate-500">{p.date}</td>
+                          <td className="p-2.5">
+                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${p.status === 'Success' ? 'bg-emerald-100 text-emerald-700' : 'bg-sky-100 text-sky-700'}`}>
+                              {p.status}
+                            </span>
+                          </td>
+                          <td className="p-2.5 text-right">
+                            <button onClick={() => showToast(`Opening PDF ${p.id}...`)} className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200"><Download className="w-3.5 h-3.5" /></button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Mobile Cards */}
+                <div className="md:hidden space-y-2">
+                  {filteredPdfs.map(p => (
+                    <div key={p.id} className="p-3 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between text-xs">
+                      <div>
+                        <div className="font-bold text-slate-900">{p.user}</div>
+                        <div className="text-[11px] text-slate-600">{p.calcType}</div>
+                        <div className="text-[10px] text-slate-400">{p.id} â€¢ {p.date}</div>
+                      </div>
+                      <div className="text-right">
+                        <div className="font-bold text-slate-900">â‚¹ {p.amount}</div>
+                        <span className="text-[10px] font-bold text-emerald-600">{p.status}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+
           {/* 7. PARTNERS (image copy 40.png) */}
           {/* ================================================================= */}
           {activeSection === 'partners' && (
