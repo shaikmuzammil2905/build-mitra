@@ -1798,7 +1798,8 @@ export const AdminDashboardPage: React.FC = () => {
           { key: 'dashboard' as AdminSectionKey, label: 'Dashboard', icon: LayoutGrid },
           { key: 'users' as AdminSectionKey, label: 'Users', icon: Users },
           { key: 'payments' as AdminSectionKey, label: 'Payments', icon: CreditCard },
-          { key: 'partners' as AdminSectionKey, label: 'Partners', icon: Handshake }
+          { key: 'partners' as AdminSectionKey, label: 'Partners', icon: Handshake },
+          { key: 'calculator_pdfs' as AdminSectionKey, label: 'Calc PDFs', icon: FileText }
         ].map(tab => {
           const Icon = tab.icon;
           const active = activeSection === tab.key;
@@ -1806,7 +1807,7 @@ export const AdminDashboardPage: React.FC = () => {
             <button
               key={tab.key}
               onClick={() => navigateTo(tab.key)}
-              className={`flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl text-[10px] font-bold transition-all ${
+              className={`flex flex-col items-center gap-0.5 px-2.5 py-1.5 rounded-xl text-[10px] font-bold transition-all ${
                 active ? 'bg-[#0E7C86] text-white' : 'text-slate-500'
               }`}
             >
@@ -1815,15 +1816,6 @@ export const AdminDashboardPage: React.FC = () => {
             </button>
           );
         })}
-        <button
-          onClick={() => setMobileDrawerOpen(true)}
-          className={`flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl text-[10px] font-bold ${
-            ['calculator_pdfs', 'category_rate_management', 'subscription_plans'].includes(activeSection) ? 'bg-[#0E7C86] text-white' : 'text-slate-500'
-          }`}
-        >
-          <SlidersHorizontal className="w-4 h-4" />
-          <span>More</span>
-        </button>
       </nav>
 
       {/* Modals */}
