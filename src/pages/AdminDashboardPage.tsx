@@ -63,6 +63,7 @@ export type AdminSectionKey =
   | 'dashboard'
   | 'users'
   | 'payments'
+  | 'calculator_pdfs'
   | 'partners'
   | 'category_rate_management'
   | 'subscription_plans';
@@ -73,6 +74,7 @@ const SIDEBAR_ITEMS: { key: AdminSectionKey; label: string; icon: React.ElementT
   { key: 'dashboard', label: 'Dashboard', icon: LayoutGrid },
   { key: 'users', label: 'Users', icon: Users },
   { key: 'payments', label: 'Payments', icon: CreditCard },
+  { key: 'calculator_pdfs', label: 'Calculator PDFs', icon: FileText },
   { key: 'partners', label: 'Partners', icon: Handshake },
   { key: 'category_rate_management', label: 'Category & Rate Management', icon: Tag },
   { key: 'subscription_plans', label: 'Subscription Plans', icon: Crown }
@@ -126,7 +128,7 @@ export const AdminDashboardPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const mainRef = useRef<HTMLElement>(null);
 
-  const validSections: AdminSectionKey[] = ['dashboard', 'users', 'payments', 'partners', 'category_rate_management', 'subscription_plans'];
+  const validSections: AdminSectionKey[] = ['dashboard', 'users', 'payments', 'calculator_pdfs', 'partners', 'category_rate_management', 'subscription_plans'];
   const paramSection = searchParams.get('section') as AdminSectionKey | null;
   const [activeSection, setActiveSection] = useState<AdminSectionKey>(
     paramSection && validSections.includes(paramSection) ? paramSection : 'dashboard'
@@ -719,7 +721,7 @@ export const AdminDashboardPage: React.FC = () => {
                   </div>
                 </button>
 
-                <button onClick={() => { setPayTab('Calculator PDF'); navigateTo('payments'); }} className="text-left bg-gradient-to-br from-purple-50 to-white p-3.5 rounded-2xl border border-purple-100 shadow-xs hover:shadow-md transition-all flex items-center gap-3">
+                <button onClick={() => navigateTo('calculator_pdfs')} className="text-left bg-gradient-to-br from-purple-50 to-white p-3.5 rounded-2xl border border-purple-100 shadow-xs hover:shadow-md transition-all flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-purple-100 text-purple-600 flex items-center justify-center shrink-0">
                     <FileText className="w-5 h-5" />
                   </div>
@@ -1614,7 +1616,7 @@ export const AdminDashboardPage: React.FC = () => {
         <button
           onClick={() => setMobileDrawerOpen(true)}
           className={`flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl text-[10px] font-bold ${
-            ['category_rate_management', 'subscription_plans'].includes(activeSection) ? 'bg-[#0E7C86] text-white' : 'text-slate-500'
+            ['calculator_pdfs', 'category_rate_management', 'subscription_plans'].includes(activeSection) ? 'bg-[#0E7C86] text-white' : 'text-slate-500'
           }`}
         >
           <SlidersHorizontal className="w-4 h-4" />
