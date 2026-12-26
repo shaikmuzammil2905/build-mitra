@@ -26,6 +26,10 @@ import { ResetPasswordPage } from './pages/ResetPasswordPage';
 import { ContactPage } from './pages/ContactPage';
 import { ReverseAuctionPage } from './pages/ReverseAuctionPage';
 import { HomeLoansPage } from './pages/HomeLoansPage';
+import MarketplacePage from './pages/MarketplacePage';
+import EducationHubPage from './pages/EducationHubPage';
+import UtilitiesPage from './pages/UtilitiesPage';
+import { VoiceChatbotWidget } from './components/VoiceChatbotWidget';
 
 // Helper to scroll to top on route navigation
 const ScrollToTop = () => {
@@ -120,6 +124,11 @@ export const AppContent: React.FC = () => {
           {/* Email Reset Password Link Route */}
           <Route path="/reset-password" element={<ResetPasswordPage />} />
 
+          {/* Core User-Facing Modules */}
+          <Route path="/marketplace" element={<MarketplacePage />} />
+          <Route path="/education" element={<EducationHubPage />} />
+          <Route path="/utilities" element={<UtilitiesPage />} />
+
           {/* Support / Contact */}
           <Route path="/contact" element={<ContactPage />} />
 
@@ -136,6 +145,9 @@ export const AppContent: React.FC = () => {
 
       {/* Global Customer Auth Modal (Screens 1, 2, 3: Welcome, Mobile/Email Login, 6-digit OTP) */}
       <AuthModal />
+
+      {/* Global Voice Chatbot Assistant (Customer Pages) */}
+      {!isStandalonePortal && <VoiceChatbotWidget />}
 
     </div>
   );

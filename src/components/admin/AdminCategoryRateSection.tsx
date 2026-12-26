@@ -37,9 +37,8 @@ import {
   XCircle,
 } from 'lucide-react';
 import {
-  CategorySubscriptionPlan,
+  formatINR2,
   generateAll240RateItems,
-  INITIAL_CATEGORY_SUBSCRIPTION_PLANS,
   INITIAL_LOCATION_RATES,
   INITIAL_MEASUREMENT_UNITS,
   INITIAL_RATE_SUBMISSIONS,
@@ -62,8 +61,7 @@ type SubModuleTab =
   | 'location_rates'
   | 'approvals'
   | 'providers'
-  | 'suppliers'
-  | 'plans';
+  | 'suppliers';
 
 interface Props {
   onShowToast: (msg: string) => void;
@@ -80,7 +78,6 @@ const SUB_TABS: { key: SubModuleTab; label: string; icon: React.ElementType }[] 
   { key: 'approvals', label: 'Rate Card Approvals', icon: ShieldCheck },
   { key: 'providers', label: 'Service Providers', icon: Users },
   { key: 'suppliers', label: 'Material Suppliers', icon: Truck },
-  { key: 'plans', label: 'Subscription Plans', icon: CreditCard },
 ];
 
 const scopeBadgeClass = (scope: string) => {
@@ -117,19 +114,37 @@ export const AdminCategoryRateSection: React.FC<Props> = ({ onShowToast, onExpor
     order: 31,
   });
 
-  const [rateItems, setRateItems] = useState<UniversalRateItem[]>(() => generateAll240RateItems());
+  const [capPct, setCapPct] = useState<number>(0);
+  const [rateItems, setRateItems] = useState<UniversalRateItem[]>(() => generateAll240RateItems(0));
   const [itemFilterCat, setItemFilterCat] = useState<string>('CAT-01');
   const [itemFilterType, setItemFilterType] = useState<string>('All');
   const [itemSearch, setItemSearch] = useState('');
   const [itemModalOpen, setItemModalOpen] = useState(false);
   const [newItemForm, setNewItemForm] = useState({
     categoryId: 'CAT-01',
+    code: '',
+    hsnSac: '995473',
+    gstPct: 18,
     name: '',
     itemType: 'Core' as 'Core' | 'Turnkey' | 'Bulk',
     unit: 'Sq. ft.',
     scope: 'Labour + Material',
     l1Rate: 20,
+    visibleInMarketplace: true,
   });
+
+  const handleGlobalCapChange = (nextCap: number) => {
+    const safeCap = Math.max(0, Math.min(25, nextCap));
+    setCapPct(safeCap);
+    setRateItems((prev) =>
+      prev.map((item) => ({
+        ...item,
+        maxMarkupPct: safeCap,
+        maxRate: Number((item.l1Rate * (1 + safeCap / 100)).toFixed(2)),
+      }))
+    );
+    onShowToast(`Updated max cap rule to +${safeCap}% across master rate items.`);
+  };
 
   // Units Master
   const [units, setUnits] = useState<MeasurementUnit[]>(INITIAL_MEASUREMENT_UNITS);
@@ -196,18 +211,6 @@ export const AdminCategoryRateSection: React.FC<Props> = ({ onShowToast, onExpor
   ]);
   const [selectedSupplierId, setSelectedSupplierId] = useState('MS-201');
 
-  // Subscription Plans (image copy 69.png)
-  const [subPlans, setSubPlans] = useState<CategorySubscriptionPlan[]>(INITIAL_CATEGORY_SUBSCRIPTION_PLANS);
-  const [planFilterType, setPlanFilterType] = useState<'All' | 'Service Provider' | 'Material Supplier'>('All');
-  const [selectedPlanId, setSelectedPlanId] = useState<string>('SP-3');
-  const [planModalOpen, setPlanModalOpen] = useState(false);
-  const [newPlanForm, setNewPlanForm] = useState({
-    name: '',
-    planType: 'Service Provider' as CategorySubscriptionPlan['planType'],
-    duration: '12 Months',
-    price: 2999,
-  });
-
   const selectedCategory = categories.find((c) => c.id === selectedCatId) || categories[0];
   const filteredCategories = categories.filter((c) =>
     c.name.toLowerCase().includes(catSearch.toLowerCase())
@@ -229,8 +232,6 @@ export const AdminCategoryRateSection: React.FC<Props> = ({ onShowToast, onExpor
     providers.find((p) => p.id === selectedProviderId) || providers[0];
   const selectedSupplier =
     suppliers.find((s) => s.id === selectedSupplierId) || suppliers[0];
-  const selectedPlan = subPlans.find((p) => p.id === selectedPlanId) || subPlans[0];
-
   const handleImportCsv = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -264,24 +265,32 @@ export const AdminCategoryRateSection: React.FC<Props> = ({ onShowToast, onExpor
   const handleCreateRateItem = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newItemForm.name.trim()) return;
+    const itemCode = newItemForm.code.trim().toUpperCase() || `${newItemForm.categoryId.replace('CAT-', 'ITM')}${String(rateItems.length + 1).padStart(4, '0')}`;
+    if (rateItems.some((i) => i.code.toUpperCase() === itemCode)) {
+      onShowToast(`Duplicate Item Code "${itemCode}" blocked. Please use a unique code.`);
+      return;
+    }
     const created: UniversalRateItem = {
       id: `${newItemForm.categoryId}-ITEM-${Date.now()}`,
       categoryId: newItemForm.categoryId,
-      code: `${newItemForm.categoryId}-${rateItems.length + 1}`,
+      code: itemCode,
+      hsnSac: newItemForm.hsnSac || '995473',
+      gstPct: Number(newItemForm.gstPct) || 18,
       name: newItemForm.name.trim(),
       itemType: newItemForm.itemType,
       unit: newItemForm.unit,
       scope: newItemForm.scope,
       l1Rate: Number(newItemForm.l1Rate) || 0,
-      maxMarkupPct: 10,
-      maxRate: Number(((Number(newItemForm.l1Rate) || 0) * 1.1).toFixed(2)),
-      effectiveFrom: '24 Dec 2026',
+      maxMarkupPct: capPct,
+      maxRate: Number(((Number(newItemForm.l1Rate) || 0) * (1 + capPct / 100)).toFixed(2)),
+      effectiveFrom: '26 Dec 2026',
+      visibleInMarketplace: newItemForm.visibleInMarketplace,
       active: true,
     };
     setRateItems((prev) => [created, ...prev]);
     setItemModalOpen(false);
-    setNewItemForm({ ...newItemForm, name: '' });
-    onShowToast(`Rate item "${created.name}" added (Max cap ₹${created.maxRate}).`);
+    setNewItemForm({ ...newItemForm, code: '', name: '' });
+    onShowToast(`Rate item ${created.code} "${created.name}" added (Max cap ${formatINR2(created.maxRate)}).`);
   };
 
   const handleSaveL1Rate = (e: React.FormEvent) => {
@@ -361,25 +370,6 @@ export const AdminCategoryRateSection: React.FC<Props> = ({ onShowToast, onExpor
     onShowToast(`Rate card ${id} marked as ${status}.`);
   };
 
-  const handleCreatePlan = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newPlanForm.name.trim()) return;
-    const created: CategorySubscriptionPlan = {
-      id: `SP-${Date.now()}`,
-      name: newPlanForm.name.trim(),
-      planType: newPlanForm.planType,
-      duration: newPlanForm.duration,
-      price: Number(newPlanForm.price) || 999,
-      features: ['Business Listing', 'Category Tags', 'Call & WhatsApp Leads', 'Location Coverage'],
-      subscribers: 0,
-      status: 'Active',
-    };
-    setSubPlans((prev) => [...prev, created]);
-    setPlanModalOpen(false);
-    setNewPlanForm({ name: '', planType: 'Service Provider', duration: '12 Months', price: 2999 });
-    onShowToast(`Subscription plan "${created.name}" created.`);
-  };
-
   return (
     <div className="space-y-4">
       {/* Header + 6 Icon KPI Cards + 10 Stacked Sub-Module Tabs (image copy 60.png - 69.png) */}
@@ -425,15 +415,14 @@ export const AdminCategoryRateSection: React.FC<Props> = ({ onShowToast, onExpor
           </div>
         </div>
 
-        {/* 6 Top KPI Cards with Left Icon Badges (image copy 60.png) */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+        {/* 5 Procurement KPI Cards (Subscription Revenue moved to Subscription Plans menu) */}
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
           {[
             { label: 'Categories', value: String(categories.length), icon: Layers, cardCls: 'bg-blue-50/70 border-blue-100', iconCls: 'bg-blue-100 text-[#2563EB]' },
-            { label: 'Rate Items', value: String(rateItems.length), icon: ListChecks, cardCls: 'bg-rose-50/70 border-rose-100', iconCls: 'bg-rose-100 text-rose-600' },
+            { label: 'Master Rate Items', value: String(rateItems.length), icon: ListChecks, cardCls: 'bg-rose-50/70 border-rose-100', iconCls: 'bg-rose-100 text-rose-600' },
             { label: 'Service Providers', value: '1,248', icon: Users, cardCls: 'bg-emerald-50/70 border-emerald-100', iconCls: 'bg-emerald-100 text-emerald-600' },
             { label: 'Material Suppliers', value: '316', icon: Truck, cardCls: 'bg-amber-50/70 border-amber-100', iconCls: 'bg-amber-100 text-amber-600' },
-            { label: 'Pending Approvals', value: String(submissions.filter((s) => s.status === 'Pending').length), icon: CheckCircle2, cardCls: 'bg-purple-50/70 border-purple-100', iconCls: 'bg-purple-100 text-purple-600' },
-            { label: 'Subscription Revenue', value: '₹12,48,000', icon: IndianRupee, cardCls: 'bg-sky-50/70 border-sky-100', iconCls: 'bg-sky-100 text-sky-700' },
+            { label: 'Flagged / Pending', value: String(submissions.filter((s) => s.status === 'Pending').length), icon: CheckCircle2, cardCls: 'bg-purple-50/70 border-purple-100', iconCls: 'bg-purple-100 text-purple-600' },
           ].map((k) => {
             const Icon = k.icon;
             return (
@@ -450,8 +439,31 @@ export const AdminCategoryRateSection: React.FC<Props> = ({ onShowToast, onExpor
           })}
         </div>
 
-        {/* 10 Stacked Icon + Label Sub-Module Tabs (image copy 60.png - 69.png) */}
-        <div className="grid grid-cols-2 sm:grid-cols-5 lg:grid-cols-10 gap-2">
+        {/* Strict Cap Configurator */}
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs">
+          <div className="flex items-center gap-2 font-bold text-slate-800">
+            <ShieldCheck className="w-4 h-4 text-[#2563EB]" />
+            <span>Vendor Max Cap Rule (above L1 Base Rate):</span>
+            <span className="px-2 py-0.5 rounded-full bg-blue-100 text-[#1E3A8A]">+{capPct}%</span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            {[0, 5, 10].map((pct) => (
+              <button
+                key={pct}
+                type="button"
+                onClick={() => handleGlobalCapChange(pct)}
+                className={`px-2.5 py-1 rounded-lg font-bold transition ${
+                  capPct === pct ? 'bg-[#2563EB] text-white' : 'bg-white border border-slate-200 text-slate-700'
+                }`}
+              >
+                {pct === 0 ? '0% (Strict L1)' : `+${pct}%`}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* 9 Stacked Icon + Label Sub-Module Tabs */}
+        <div className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-9 gap-2">
           {SUB_TABS.map((t) => {
             const Icon = t.icon;
             const active = activeTab === t.key;
@@ -613,37 +625,50 @@ export const AdminCategoryRateSection: React.FC<Props> = ({ onShowToast, onExpor
             </div>
 
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs min-w-[620px]">
+              <table className="w-full text-left text-xs min-w-[740px]">
                 <thead>
                   <tr className="border-b border-slate-200 text-slate-500 uppercase text-[10px]">
-                    <th className="py-2">#</th>
+                    <th className="py-2">Code</th>
                     <th>Item / Service Name</th>
+                    <th>HSN/SAC</th>
+                    <th>GST %</th>
                     <th>Unit</th>
                     <th>Scope of Work</th>
-                    <th>L1 Base Rate (₹)</th>
-                    <th>Max Rate (+10%)</th>
-                    <th>Status</th>
+                    <th>L1 Base (₹)</th>
+                    <th>Max (+{capPct}%)</th>
+                    <th>Marketplace</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {selectedCatItems.map((item, idx) => (
+                  {selectedCatItems.map((item) => (
                     <tr key={item.id} className="hover:bg-slate-50">
-                      <td className="py-2.5 text-slate-500">{idx + 1}</td>
+                      <td className="py-2.5 font-mono text-[11px] font-bold text-[#2563EB]">{item.code}</td>
                       <td className="font-bold text-slate-900">{item.name}</td>
+                      <td className="font-mono text-[11px] text-slate-600">{item.hsnSac}</td>
+                      <td>{item.gstPct}%</td>
                       <td>{item.unit}</td>
                       <td>
                         <span className={`px-2 py-0.5 rounded-full border text-[10px] font-bold ${scopeBadgeClass(item.scope)}`}>
                           {item.scope}
                         </span>
                       </td>
-                      <td className="font-bold">₹{item.l1Rate.toLocaleString('en-IN')}</td>
+                      <td className="font-bold">{formatINR2(item.l1Rate)}</td>
                       <td className="font-extrabold text-[#2563EB]">
-                        ₹{item.maxRate.toLocaleString('en-IN')}
+                        {formatINR2(item.maxRate)}
                       </td>
                       <td>
-                        <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">
-                          {item.active ? 'Active' : 'Inactive'}
-                        </span>
+                        <input
+                          type="checkbox"
+                          checked={item.visibleInMarketplace}
+                          onChange={() =>
+                            setRateItems((prev) =>
+                              prev.map((x) =>
+                                x.id === item.id ? { ...x, visibleInMarketplace: !x.visibleInMarketplace } : x
+                              )
+                            )
+                          }
+                          className="w-4 h-4 rounded text-emerald-600"
+                        />
                       </td>
                     </tr>
                   ))}
@@ -1848,167 +1873,6 @@ export const AdminCategoryRateSection: React.FC<Props> = ({ onShowToast, onExpor
         </div>
       )}
 
-      {/* ============================================================ */}
-      {/* TAB 10: SUBSCRIPTION PLANS (image copy 69.png) */}
-      {/* ============================================================ */}
-      {activeTab === 'plans' && (
-        <div className="space-y-4">
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
-            {[
-              { label: 'Total Subscriptions', value: '1,248', icon: Users, cls: 'bg-blue-50 border-blue-100 text-[#2563EB]' },
-              { label: 'Active', value: '1,086', icon: CheckCircle2, cls: 'bg-emerald-50 border-emerald-100 text-emerald-600' },
-              { label: 'Expiring Soon', value: '112', icon: Clock, cls: 'bg-amber-50 border-amber-100 text-amber-600' },
-              { label: 'Expired', value: '50', icon: XCircle, cls: 'bg-rose-50 border-rose-100 text-rose-600' },
-              { label: 'Renewals (Month)', value: '356', icon: RotateCcw, cls: 'bg-purple-50 border-purple-100 text-purple-600' },
-            ].map((k) => {
-              const Icon = k.icon;
-              return (
-                <div key={k.label} className={`rounded-2xl p-3 border flex items-center gap-2.5 ${k.cls}`}>
-                  <div className="w-8 h-8 rounded-xl bg-white/80 flex items-center justify-center shrink-0">
-                    <Icon className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <p className="text-base font-extrabold text-slate-900">{k.value}</p>
-                    <p className="text-[11px] font-semibold text-slate-600">{k.label}</p>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-            <div className="lg:col-span-8 bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap gap-1.5">
-                  {(['Service Provider', 'Material Supplier', 'All'] as const).map((t) => (
-                    <button
-                      key={t}
-                      type="button"
-                      onClick={() => setPlanFilterType(t)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 ${
-                        planFilterType === t
-                          ? 'bg-[#2563EB] text-white'
-                          : 'bg-slate-100 text-slate-700'
-                      }`}
-                    >
-                      {t === 'Service Provider' && <Users className="w-3.5 h-3.5" />}
-                      {t === 'Material Supplier' && <Truck className="w-3.5 h-3.5" />}
-                      {t === 'All' && <Layers className="w-3.5 h-3.5" />}
-                      <span>{t === 'All' ? 'All Plans' : `${t} Plans`}</span>
-                    </button>
-                  ))}
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setPlanModalOpen(true)}
-                  className="px-3 py-1.5 rounded-xl bg-[#2563EB] text-white text-xs font-bold flex items-center gap-1"
-                >
-                  <Plus className="w-3.5 h-3.5" /> Add Plan
-                </button>
-              </div>
-
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs min-w-[540px]">
-                  <thead>
-                    <tr className="border-b border-slate-200 text-slate-500 uppercase text-[10px]">
-                      <th className="py-2">Plan Name</th>
-                      <th>Plan Type</th>
-                      <th>Duration</th>
-                      <th>Price (₹)</th>
-                      <th>Subscribers</th>
-                      <th>Status</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {subPlans
-                      .filter((p) => planFilterType === 'All' || p.planType.includes(planFilterType))
-                      .map((p) => (
-                        <tr
-                          key={p.id}
-                          onClick={() => setSelectedPlanId(p.id)}
-                          className={`cursor-pointer ${
-                            selectedPlanId === p.id ? 'bg-blue-50/70' : 'hover:bg-slate-50'
-                          }`}
-                        >
-                          <td className="py-2.5 font-bold text-slate-900">{p.name}</td>
-                          <td>
-                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${p.planType.includes('Supplier') && !p.planType.includes('Both') ? 'bg-purple-50 text-purple-700' : p.planType.includes('Both') ? 'bg-amber-50 text-amber-800' : 'bg-blue-50 text-[#2563EB]'}`}>
-                              {p.planType}
-                            </span>
-                          </td>
-                          <td>{p.duration}</td>
-                          <td className="font-extrabold">₹{p.price.toLocaleString('en-IN')}</td>
-                          <td>{p.subscribers}</td>
-                          <td>
-                            <span
-                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                                p.status === 'Active'
-                                  ? 'bg-emerald-100 text-emerald-800'
-                                  : 'bg-amber-100 text-amber-800'
-                              }`}
-                            >
-                              {p.status}
-                            </span>
-                          </td>
-                        </tr>
-                      ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-
-            {selectedPlan && (
-              <div className="lg:col-span-4 bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-3 h-fit">
-                <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
-                  <Crown className="w-4 h-4 text-amber-500" /> Plan Details
-                </h3>
-                <p className="text-base font-extrabold text-[#1E3A8A]">{selectedPlan.name}</p>
-                <p className="text-xs text-slate-500">
-                  {selectedPlan.planType} · {selectedPlan.duration} · ₹
-                  {selectedPlan.price.toLocaleString('en-IN')}
-                </p>
-                <ul className="space-y-1.5 text-xs text-slate-700">
-                  {selectedPlan.features.map((f) => (
-                    <li key={f} className="flex items-center gap-1.5">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-[#10B981]" />
-                      <span>{f}</span>
-                    </li>
-                  ))}
-                </ul>
-                <div className="flex gap-2 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSubPlans((prev) =>
-                        prev.map((x) =>
-                          x.id === selectedPlan.id
-                            ? { ...x, status: x.status === 'Active' ? 'Suspended' : 'Active' }
-                            : x
-                        )
-                      );
-                      onShowToast(`Toggled status for ${selectedPlan.name}`);
-                    }}
-                    className="flex-1 py-2 rounded-xl bg-amber-500 text-white text-xs font-bold"
-                  >
-                    {selectedPlan.status === 'Active' ? 'Suspend' : 'Activate'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSubPlans((prev) => prev.filter((x) => x.id !== selectedPlan.id));
-                      onShowToast(`Deleted plan ${selectedPlan.name}`);
-                    }}
-                    className="flex-1 py-2 rounded-xl bg-[#EF4444] text-white text-xs font-bold"
-                  >
-                    Delete
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
       {/* Modals */}
       {catModalOpen && (
         <div className="fixed inset-0 z-[80] bg-slate-900/50 flex items-center justify-center p-4">
@@ -2133,60 +1997,6 @@ export const AdminCategoryRateSection: React.FC<Props> = ({ onShowToast, onExpor
         </div>
       )}
 
-      {planModalOpen && (
-        <div className="fixed inset-0 z-[80] bg-slate-900/50 flex items-center justify-center p-4">
-          <form
-            onSubmit={handleCreatePlan}
-            className="w-full max-w-md bg-white rounded-3xl p-5 shadow-2xl space-y-3"
-          >
-            <div className="flex items-center justify-between">
-              <h3 className="text-base font-extrabold text-slate-900">Create Subscription Plan</h3>
-              <button type="button" onClick={() => setPlanModalOpen(false)}>
-                <X className="w-4 h-4 text-slate-500" />
-              </button>
-            </div>
-            <input
-              type="text"
-              required
-              value={newPlanForm.name}
-              onChange={(e) => setNewPlanForm({ ...newPlanForm, name: e.target.value })}
-              placeholder="Plan Name (e.g. Pro Plus)"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
-            />
-            <select
-              value={newPlanForm.planType}
-              onChange={(e) => setNewPlanForm({ ...newPlanForm, planType: e.target.value as any })}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white"
-            >
-              <option value="Service Provider">Service Provider</option>
-              <option value="Material Supplier">Material Supplier</option>
-              <option value="Both (Provider + Supplier)">Both (Provider + Supplier)</option>
-            </select>
-            <div className="grid grid-cols-2 gap-2.5">
-              <input
-                type="text"
-                value={newPlanForm.duration}
-                onChange={(e) => setNewPlanForm({ ...newPlanForm, duration: e.target.value })}
-                placeholder="Duration (e.g. 12 Months)"
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"
-              />
-              <input
-                type="number"
-                value={newPlanForm.price}
-                onChange={(e) => setNewPlanForm({ ...newPlanForm, price: Number(e.target.value) })}
-                placeholder="Price (₹)"
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold"
-              />
-            </div>
-            <button
-              type="submit"
-              className="w-full py-3 rounded-xl bg-[#2563EB] text-white font-bold text-sm"
-            >
-              Save Plan
-            </button>
-          </form>
-        </div>
-      )}
     </div>
   );
 };

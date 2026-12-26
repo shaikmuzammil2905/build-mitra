@@ -57,15 +57,16 @@ import {
 } from '../components/admin/AdminModals';
 import { AdminPartnersSection } from '../components/admin/AdminPartnersSection';
 import { AdminCategoryRateSection } from '../components/admin/AdminCategoryRateSection';
+import { AdminSubscriptionPlansSection } from '../components/admin/AdminSubscriptionPlansSection';
 
 export type AdminSectionKey =
   | 'dashboard'
   | 'users'
   | 'payments'
   | '3d_models'
-  | 'calculator_pdfs'
   | 'partners'
-  | 'category_rate_management';
+  | 'category_rate_management'
+  | 'subscription_plans';
 
 type DateRangeKey = 'today' | 'week' | 'month' | 'year' | 'custom';
 
@@ -74,18 +75,18 @@ const SIDEBAR_ITEMS: { key: AdminSectionKey; label: string; icon: React.ElementT
   { key: 'users', label: 'Users', icon: Users },
   { key: 'payments', label: 'Payments', icon: CreditCard },
   { key: '3d_models', label: '3D Models', icon: Box },
-  { key: 'calculator_pdfs', label: 'Calculator PDFs', icon: FileText },
   { key: 'partners', label: 'Partners', icon: Handshake },
-  { key: 'category_rate_management', label: 'Category & Rate Management', icon: Tag }
+  { key: 'category_rate_management', label: 'Category & Rate Management', icon: Tag },
+  { key: 'subscription_plans', label: 'Subscription Plans', icon: Crown }
 ];
 
 const INITIAL_USERS: AdminUserItem[] = [
   { id: 'USR-101', name: 'Ramesh Sharma', initials: 'RS', avatarBg: 'bg-blue-100 text-blue-700', phone: '+91 98765 43210', email: 'ramesh@buildmitra.com', registeredAt: '15 Oct 2026', lastLogin: '30 Nov 2026, 10:24 AM', status: 'Active', subscriptionStatus: 'Subscribed', plan: 'Pro Annual', planStart: '15 Oct 2026', planExpiry: '14 Oct 2027', amountPaid: 6000, renewal: 'Auto' },
   { id: 'USR-102', name: 'Priya Desai', initials: 'PD', avatarBg: 'bg-emerald-100 text-emerald-700', phone: '+91 91234 56789', email: 'priya@buildmitra.com', registeredAt: '02 Nov 2026', lastLogin: '30 Nov 2026, 09:11 AM', status: 'Active', subscriptionStatus: 'Subscribed', plan: 'Basic Monthly', planStart: '02 Nov 2026', planExpiry: '02 Dec 2026', amountPaid: 499, renewal: 'Manual' },
-  { id: 'USR-103', name: 'Anil Kumar', initials: 'AK', avatarBg: 'bg-rose-100 text-rose-700', phone: '+91 99887 76655', email: 'anil.k@buildmitra.com', registeredAt: '20 Oct 2026', lastLogin: '25 Nov 2026, 04:20 PM', status: 'Blocked', subscriptionStatus: 'Non-Subscribed', plan: 'â€”', planStart: '20 Oct 2026', planExpiry: '20 Nov 2026', amountPaid: 1000, renewal: 'Auto' },
+  { id: 'USR-103', name: 'Anil Kumar', initials: 'AK', avatarBg: 'bg-rose-100 text-rose-700', phone: '+91 99887 76655', email: 'anil.k@buildmitra.com', registeredAt: '20 Oct 2026', lastLogin: '25 Nov 2026, 04:20 PM', status: 'Blocked', subscriptionStatus: 'Non-Subscribed', plan: '—', planStart: '20 Oct 2026', planExpiry: '20 Nov 2026', amountPaid: 1000, renewal: 'Auto' },
   { id: 'USR-104', name: 'Vikram Reddy', initials: 'VR', avatarBg: 'bg-indigo-100 text-indigo-700', phone: '+91 90000 12345', email: 'vikram.r@buildmitra.com', registeredAt: '10 Oct 2026', lastLogin: '28 Nov 2026, 05:20 PM', status: 'Active', subscriptionStatus: 'Subscribed', plan: 'Pro Annual', planStart: '10 Oct 2026', planExpiry: '09 Oct 2027', amountPaid: 6000, renewal: 'Auto' },
   { id: 'USR-105', name: 'Sneha Reddy', initials: 'SR', avatarBg: 'bg-purple-100 text-purple-700', phone: '+91 98888 76543', email: 'sneha.r@buildmitra.com', registeredAt: '05 Nov 2026', lastLogin: '28 Nov 2026, 04:10 PM', status: 'Active', subscriptionStatus: 'Subscribed', plan: 'Basic Monthly', planStart: '05 Nov 2026', planExpiry: '05 Dec 2026', amountPaid: 499, renewal: 'Manual' },
-  { id: 'USR-106', name: 'Amit Mehta', initials: 'AM', avatarBg: 'bg-amber-100 text-amber-700', phone: '+91 97123 44556', email: 'amit.mehta@email.com', registeredAt: '03 Nov 2026', lastLogin: '22 Nov 2026, 11:48 AM', status: 'Inactive', subscriptionStatus: 'Non-Subscribed', plan: 'â€”' }
+  { id: 'USR-106', name: 'Amit Mehta', initials: 'AM', avatarBg: 'bg-amber-100 text-amber-700', phone: '+91 97123 44556', email: 'amit.mehta@email.com', registeredAt: '03 Nov 2026', lastLogin: '22 Nov 2026, 11:48 AM', status: 'Inactive', subscriptionStatus: 'Non-Subscribed', plan: '—' }
 ];
 
 const INITIAL_PLANS: PlanItem[] = [
@@ -103,9 +104,9 @@ const INITIAL_TRANSACTIONS = [
 ];
 
 const INITIAL_3D_MODELS = [
-  { id: 'BM3D-10458', name: 'G+1 Modern Villa', user: 'Ramesh Sharma', initials: 'RS', avatarBg: 'bg-blue-100 text-blue-700', projectType: 'Residential', style: 'Modern', floors: 'G+1', plotSize: '30 Ã— 40 ft', area: '2,400 sq.ft', orientation: 'East', amount: 1499, paymentId: 'PAY_892174', date: '30 Nov 2026', time: '10:24 AM', status: 'Downloaded', previewImage: '/assets/admin_hero_villa.jpg' },
-  { id: 'BM3D-10457', name: 'Contemporary Home', user: 'Priya Desai', initials: 'PD', avatarBg: 'bg-emerald-100 text-emerald-700', projectType: 'Residential', style: 'Contemporary', floors: 'G+2', plotSize: '40 Ã— 60 ft', area: '3,200 sq.ft', orientation: 'North', amount: 1999, paymentId: 'PAY_892173', date: '29 Nov 2026', time: '09:11 AM', status: 'Downloaded', previewImage: '/assets/admin_3d_contemporary.jpg' },
-  { id: 'BM3D-10456', name: 'Office Building', user: 'Anil Kumar', initials: 'AK', avatarBg: 'bg-rose-100 text-rose-700', projectType: 'Commercial', style: 'Glass Facade', floors: 'G+4', plotSize: '60 Ã— 80 ft', area: '8,500 sq.ft', orientation: 'East', amount: 2999, paymentId: 'PAY_892171', date: '28 Nov 2026', time: '07:45 PM', status: 'Downloaded', previewImage: '/assets/admin_3d_office.jpg' }
+  { id: 'BM3D-10458', name: 'G+1 Modern Villa', user: 'Ramesh Sharma', initials: 'RS', avatarBg: 'bg-blue-100 text-blue-700', projectType: 'Residential', style: 'Modern', floors: 'G+1', plotSize: '30 × 40 ft', area: '2,400 sq.ft', orientation: 'East', amount: 1499, paymentId: 'PAY_892174', date: '30 Nov 2026', time: '10:24 AM', status: 'Downloaded', previewImage: '/assets/admin_hero_villa.jpg' },
+  { id: 'BM3D-10457', name: 'Contemporary Home', user: 'Priya Desai', initials: 'PD', avatarBg: 'bg-emerald-100 text-emerald-700', projectType: 'Residential', style: 'Contemporary', floors: 'G+2', plotSize: '40 × 60 ft', area: '3,200 sq.ft', orientation: 'North', amount: 1999, paymentId: 'PAY_892173', date: '29 Nov 2026', time: '09:11 AM', status: 'Downloaded', previewImage: '/assets/admin_3d_contemporary.jpg' },
+  { id: 'BM3D-10456', name: 'Office Building', user: 'Anil Kumar', initials: 'AK', avatarBg: 'bg-rose-100 text-rose-700', projectType: 'Commercial', style: 'Glass Facade', floors: 'G+4', plotSize: '60 × 80 ft', area: '8,500 sq.ft', orientation: 'East', amount: 2999, paymentId: 'PAY_892171', date: '28 Nov 2026', time: '07:45 PM', status: 'Downloaded', previewImage: '/assets/admin_3d_office.jpg' }
 ];
 
 const INITIAL_PDF_DOWNLOADS = [
@@ -117,17 +118,17 @@ const INITIAL_PDF_DOWNLOADS = [
 ];
 
 const INITIAL_AUDIT_LOGS = [
-  { id: 'AUD-1', icon: 'price', text: 'Updated PDF download price to â‚¹299', actor: 'Admin', time: '30 Nov 2026, 10:24 AM' },
+  { id: 'AUD-1', icon: 'price', text: 'Updated PDF download price to ₹299', actor: 'Admin', time: '30 Nov 2026, 10:24 AM' },
   { id: 'AUD-2', icon: 'banner', text: 'Added new banner: "New 3D Templates"', actor: 'Admin', time: '30 Nov 2026, 09:50 AM' },
   { id: 'AUD-3', icon: 'plan', text: 'Created new plan: Pro Monthly', actor: 'Admin', time: '29 Nov 2026, 06:15 PM' },
-  { id: 'AUD-4', icon: 'commission', text: 'Commission changed: 10% â†’ 12%', actor: 'Admin', time: '28 Nov 2026, 04:12 PM' }
+  { id: 'AUD-4', icon: 'commission', text: 'Commission changed: 10% → 12%', actor: 'Admin', time: '28 Nov 2026, 04:12 PM' }
 ];
 
 export const AdminDashboardPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const mainRef = useRef<HTMLElement>(null);
 
-  const validSections: AdminSectionKey[] = ['dashboard', 'users', 'payments', '3d_models', 'calculator_pdfs', 'partners', 'category_rate_management'];
+  const validSections: AdminSectionKey[] = ['dashboard', 'users', 'payments', '3d_models', 'partners', 'category_rate_management', 'subscription_plans'];
   const paramSection = searchParams.get('section') as AdminSectionKey | null;
   const [activeSection, setActiveSection] = useState<AdminSectionKey>(
     paramSection && validSections.includes(paramSection) ? paramSection : 'dashboard'
@@ -174,7 +175,7 @@ export const AdminDashboardPage: React.FC = () => {
   const [announcements, setAnnouncements] = useState([
     { badge: 'New', badgeCls: 'bg-emerald-100 text-emerald-700', text: 'New 3D design templates added', date: '30 Nov 2026' },
     { badge: 'Update', badgeCls: 'bg-sky-100 text-sky-700', text: 'Calculator PDF price updated', date: '28 Nov 2026' },
-    { badge: 'Info', badgeCls: 'bg-amber-100 text-amber-700', text: 'Pro Annual plan â€“ 20% discount', date: '25 Nov 2026' }
+    { badge: 'Info', badgeCls: 'bg-amber-100 text-amber-700', text: 'Pro Annual plan – 20% discount', date: '25 Nov 2026' }
   ]);
 
   // Section-specific tabs & filters
@@ -209,7 +210,7 @@ export const AdminDashboardPage: React.FC = () => {
     projectType: 'Residential',
     style: 'Modern',
     floors: 'G+1 (2 Floors)',
-    plotSize: '30 Ã— 40 ft',
+    plotSize: '30 × 40 ft',
     area: '2,400 sq.ft',
     orientation: 'East'
   });
@@ -310,7 +311,7 @@ export const AdminDashboardPage: React.FC = () => {
       lastLogin: 'Just now',
       status: 'Active',
       subscriptionStatus: isSub ? 'Subscribed' : 'Non-Subscribed',
-      plan: isSub ? data.plan : 'â€”',
+      plan: isSub ? data.plan : '—',
       amountPaid: data.plan === 'Pro Annual' ? 6000 : data.plan === 'Pro Monthly' ? 1000 : 499
     };
     setUsers(prev => [newItem, ...prev]);
@@ -322,7 +323,7 @@ export const AdminDashboardPage: React.FC = () => {
   const handleSavePlan = async (planData: { id?: string; name: string; amount: number; validity: string; status: 'Active' | 'Disabled' }) => {
     if (planData.id) {
       setPlans(prev => prev.map(p => (p.id === planData.id ? { ...p, ...planData } : p)));
-      addAudit('plan', `Plan updated: ${planData.name} (Price: â‚¹${planData.amount.toLocaleString('en-IN')})`);
+      addAudit('plan', `Plan updated: ${planData.name} (Price: ₹${planData.amount.toLocaleString('en-IN')})`);
       showToast(`Updated plan "${planData.name}"`);
       try { await api.updateSubscriptionPlan(planData.id, planData); } catch {}
     } else {
@@ -335,7 +336,7 @@ export const AdminDashboardPage: React.FC = () => {
         status: planData.status
       };
       setPlans(prev => [...prev, created]);
-      addAudit('plan', `Created new plan: ${planData.name} (â‚¹${planData.amount})`);
+      addAudit('plan', `Created new plan: ${planData.name} (₹${planData.amount})`);
       showToast(`Created new plan "${planData.name}"`);
       try { await api.createSubscriptionPlan(planData); } catch {}
     }
@@ -345,7 +346,7 @@ export const AdminDashboardPage: React.FC = () => {
     setPricingConfig(next);
     setPdfPriceInput(String(next.pdfFree ? 0 : next.pdfPrice));
     setPdfMakeFree(next.pdfFree);
-    addAudit('price', `Updated pricing: PDF ${next.pdfFree ? 'Free' : `â‚¹${next.pdfPrice}`}, 3D Download ${next.modelDownloadFree ? 'Free' : `â‚¹${next.modelDownloadPrice}`}, Commission ${next.commissionValue}${next.commissionType === 'percentage' ? '%' : 'â‚¹'}`);
+    addAudit('price', `Updated pricing: PDF ${next.pdfFree ? 'Free' : `₹${next.pdfPrice}`}, 3D Download ${next.modelDownloadFree ? 'Free' : `₹${next.modelDownloadPrice}`}, Commission ${next.commissionValue}${next.commissionType === 'percentage' ? '%' : '₹'}`);
     showToast('Pricing & commission settings saved & logged to audit trail');
     try {
       await api.updatePricingSettings({
@@ -363,8 +364,8 @@ export const AdminDashboardPage: React.FC = () => {
   const handleUpdatePdfPricing = async () => {
     const numeric = pdfMakeFree ? 0 : Math.max(0, Number(pdfPriceInput) || 0);
     setPricingConfig(prev => ({ ...prev, pdfPrice: numeric, pdfFree: pdfMakeFree }));
-    addAudit('price', `Updated PDF download price to ${pdfMakeFree ? 'Free (â‚¹0)' : `â‚¹${numeric}`}`);
-    showToast(`Calculator PDF price updated to ${pdfMakeFree ? 'Free' : `â‚¹${numeric}`} (applies to new downloads only)`);
+    addAudit('price', `Updated PDF download price to ${pdfMakeFree ? 'Free (₹0)' : `₹${numeric}`}`);
+    showToast(`Calculator PDF price updated to ${pdfMakeFree ? 'Free' : `₹${numeric}`} (applies to new downloads only)`);
     try { await api.updatePricingSettings({ pdfPrice: numeric, pdfFree: pdfMakeFree }); } catch {}
   };
 
@@ -407,7 +408,7 @@ export const AdminDashboardPage: React.FC = () => {
   // Date scale factor so switching Today / Week / Month / Year visibly updates dashboard metrics
   const scale = dateRange === 'today' ? 0.04 : dateRange === 'week' ? 0.24 : dateRange === 'year' ? 11.2 : 1;
   const fmtCount = (base: number) => Math.max(1, Math.round(base * scale)).toLocaleString('en-IN');
-  const fmtRupee = (base: number) => `â‚¹ ${Math.round(base * scale).toLocaleString('en-IN')}`;
+  const fmtRupee = (base: number) => `₹ ${Math.round(base * scale).toLocaleString('en-IN')}`;
 
   // Reusable Date Filter Bar
   const DateFilterBar = () => (
@@ -440,7 +441,7 @@ export const AdminDashboardPage: React.FC = () => {
         }`}
       >
         <Calendar className="w-3.5 h-3.5" />
-        <span>{dateRange === 'custom' ? `${customDates.from} â†’ ${customDates.to}` : 'Custom Range'}</span>
+        <span>{dateRange === 'custom' ? `${customDates.from} → ${customDates.to}` : 'Custom Range'}</span>
         <ChevronDown className="w-3.5 h-3.5" />
       </button>
     </div>
@@ -530,7 +531,7 @@ export const AdminDashboardPage: React.FC = () => {
         {/* Right Actions */}
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           <button
-            onClick={() => showToast('All systems operational â€¢ Razorpay Live & AWS S3 connected')}
+            onClick={() => showToast('All systems operational • Razorpay Live & AWS S3 connected')}
             className="relative p-2 rounded-full bg-white/10 hover:bg-white/20 transition-colors"
             title="Notifications"
           >
@@ -567,7 +568,7 @@ export const AdminDashboardPage: React.FC = () => {
 
       {/* Main Workspace */}
       <div className="flex-1 flex overflow-hidden relative">
-        {/* Desktop Left Sidebar â€” Strictly the 7 requested sections */}
+        {/* Desktop Left Sidebar — Strictly the 7 requested sections */}
         <aside className="hidden md:flex w-60 shrink-0 bg-gradient-to-b from-[#093649] to-[#052331] text-white flex-col justify-between h-full">
           <div className="p-3 space-y-1.5 overflow-y-auto">
             {SIDEBAR_ITEMS.map(item => {
@@ -664,7 +665,25 @@ export const AdminDashboardPage: React.FC = () => {
                     <p className="text-xs text-slate-500">Overview of users, subscriptions, revenue, downloads, updates and platform activities.</p>
                   </div>
                 </div>
-                <DateFilterBar />
+                <div className="flex flex-wrap items-center gap-2">
+                  <DateFilterBar />
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    className="px-3 py-1.5 rounded-xl bg-[#093649] hover:bg-[#0B4358] text-white text-xs font-bold flex items-center gap-1.5 print:hidden"
+                  >
+                    <FileText className="w-3.5 h-3.5" />
+                    <span>Reports &amp; Print</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => exportCsv('buildmitra_gst_payments_report.csv', filteredPayments)}
+                    className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold flex items-center gap-1.5 print:hidden"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>GST / CSV</span>
+                  </button>
+                </div>
               </div>
 
               {/* 5 KPI Cards */}
@@ -676,18 +695,18 @@ export const AdminDashboardPage: React.FC = () => {
                   <div className="min-w-0">
                     <div className="text-[11px] font-semibold text-slate-500 truncate">Total Users</div>
                     <div className="text-lg sm:text-xl font-black text-slate-900">{fmtCount(12486)}</div>
-                    <div className="text-[10px] font-bold text-emerald-600">â†‘ +8.4%</div>
+                    <div className="text-[10px] font-bold text-emerald-600">↑ +8.4%</div>
                   </div>
                 </button>
 
-                <button onClick={() => navigateTo('category_rate_management')} className="text-left bg-gradient-to-br from-emerald-50 to-white p-3.5 rounded-2xl border border-emerald-100 shadow-xs hover:shadow-md transition-all flex items-center gap-3">
+                <button onClick={() => navigateTo('subscription_plans')} className="text-left bg-gradient-to-br from-emerald-50 to-white p-3.5 rounded-2xl border border-emerald-100 shadow-xs hover:shadow-md transition-all flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
                     <Crown className="w-5 h-5" />
                   </div>
                   <div className="min-w-0">
                     <div className="text-[11px] font-semibold text-slate-500 truncate">Subscribed Users</div>
                     <div className="text-lg sm:text-xl font-black text-slate-900">{fmtCount(6392)}</div>
-                    <div className="text-[10px] font-bold text-emerald-600">â†‘ +12.5%</div>
+                    <div className="text-[10px] font-bold text-emerald-600">↑ +12.5%</div>
                   </div>
                 </button>
 
@@ -698,18 +717,18 @@ export const AdminDashboardPage: React.FC = () => {
                   <div className="min-w-0">
                     <div className="text-[11px] font-semibold text-slate-500 truncate">3D Models</div>
                     <div className="text-lg sm:text-xl font-black text-slate-900">{fmtCount(4892)}</div>
-                    <div className="text-[10px] font-bold text-emerald-600">â†‘ +14.7%</div>
+                    <div className="text-[10px] font-bold text-emerald-600">↑ +14.7%</div>
                   </div>
                 </button>
 
-                <button onClick={() => navigateTo('calculator_pdfs')} className="text-left bg-gradient-to-br from-purple-50 to-white p-3.5 rounded-2xl border border-purple-100 shadow-xs hover:shadow-md transition-all flex items-center gap-3">
+                <button onClick={() => { setPayTab('Calculator PDF'); navigateTo('payments'); }} className="text-left bg-gradient-to-br from-purple-50 to-white p-3.5 rounded-2xl border border-purple-100 shadow-xs hover:shadow-md transition-all flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-purple-100 text-purple-600 flex items-center justify-center shrink-0">
                     <FileText className="w-5 h-5" />
                   </div>
                   <div className="min-w-0">
                     <div className="text-[11px] font-semibold text-slate-500 truncate">PDF Downloads</div>
                     <div className="text-lg sm:text-xl font-black text-slate-900">{fmtCount(3721)}</div>
-                    <div className="text-[10px] font-bold text-emerald-600">â†‘ +12.4%</div>
+                    <div className="text-[10px] font-bold text-emerald-600">↑ +12.4%</div>
                   </div>
                 </button>
 
@@ -720,51 +739,52 @@ export const AdminDashboardPage: React.FC = () => {
                   <div className="min-w-0">
                     <div className="text-[11px] font-semibold text-slate-500 truncate">Total Revenue</div>
                     <div className="text-lg sm:text-xl font-black text-slate-900">{fmtRupee(2048500)}</div>
-                    <div className="text-[10px] font-bold text-emerald-600">â†‘ +18.9%</div>
+                    <div className="text-[10px] font-bold text-emerald-600">↑ +18.9%</div>
                   </div>
                 </button>
               </div>
 
-              {/* Middle Row: Hero Banner + Quick Actions + Platform Health/Banner Updates */}
+              {/* Middle Row: Dynamic Operational Alerts + Quick Actions + Platform Announcements */}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-                {/* Hero Banner */}
-                <div className="lg:col-span-5 rounded-2xl overflow-hidden bg-gradient-to-r from-[#093649] via-[#0B4358] to-[#0E5668] text-white relative shadow-sm min-h-[210px] flex items-center">
-                  <div className="p-5 sm:p-6 z-10 w-3/5 space-y-2.5">
-                    <h2 className="text-xl sm:text-2xl font-black leading-tight">
-                      {banners[heroSlide]?.title}<br />
-                      <span className="text-[#8CE043]">{banners[heroSlide]?.highlight}</span>
-                    </h2>
-                    <p className="text-[11px] text-teal-100 leading-relaxed">{banners[heroSlide]?.subtitle}</p>
-                    <button
-                      onClick={() => navigateTo('3d_models')}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow transition-all"
-                    >
-                      <span>Explore Features</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </button>
+                {/* Dynamic Operational Alerts (replaces hardcoded 3D Villa Hero) */}
+                <div className="lg:col-span-5 rounded-2xl bg-gradient-to-br from-[#093649] via-[#0B4358] to-[#0E5668] text-white p-5 shadow-sm flex flex-col justify-between space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <span className="px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-300 text-[10px] font-bold uppercase tracking-wider">
+                        Live Operational Alerts
+                      </span>
+                      <h2 className="text-lg font-black mt-1">Platform Moderation &amp; Revenue</h2>
+                    </div>
+                    <ShieldCheck className="w-7 h-7 text-emerald-400" />
                   </div>
-                  <img
-                    src={banners[heroSlide]?.image || '/assets/admin_hero_villa.jpg'}
-                    alt="Modern Villa"
-                    className="absolute right-0 top-0 h-full w-1/2 object-cover opacity-95"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-r from-[#093649] via-[#093649]/75 to-transparent pointer-events-none" />
-                  <button
-                    onClick={() => setHeroSlide((heroSlide + 1) % banners.length)}
-                    className="absolute left-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-white/80 text-slate-800 flex items-center justify-center z-20"
-                  >
-                    <ChevronLeft className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    onClick={() => setHeroSlide((heroSlide + 1) % banners.length)}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-white/80 text-slate-800 flex items-center justify-center z-20"
-                  >
-                    <ChevronRight className="w-3.5 h-3.5" />
-                  </button>
-                  <div className="absolute bottom-2.5 left-1/2 -translate-x-1/2 flex gap-1.5 z-20">
-                    {banners.map((_, i) => (
-                      <span key={i} className={`w-2 h-2 rounded-full ${i === heroSlide ? 'bg-white' : 'bg-white/40'}`} />
-                    ))}
+                  <div className="space-y-2 text-xs">
+                    <button
+                      onClick={() => navigateTo('partners')}
+                      className="w-full p-2.5 rounded-xl bg-white/10 hover:bg-white/15 flex items-center justify-between text-left transition"
+                    >
+                      <span>Pending Partner KYC Approvals</span>
+                      <span className="px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 font-black text-[10px]">
+                        {partners.filter(p => p.status === 'Pending Approval').length} Pending
+                      </span>
+                    </button>
+                    <button
+                      onClick={() => navigateTo('category_rate_management')}
+                      className="w-full p-2.5 rounded-xl bg-white/10 hover:bg-white/15 flex items-center justify-between text-left transition"
+                    >
+                      <span>Flagged &gt; Cap Rate Cards</span>
+                      <span className="px-2 py-0.5 rounded-full bg-rose-400 text-slate-950 font-black text-[10px]">
+                        Review Queue
+                      </span>
+                    </button>
+                    <button
+                      onClick={() => navigateTo('payments')}
+                      className="w-full p-2.5 rounded-xl bg-white/10 hover:bg-white/15 flex items-center justify-between text-left transition"
+                    >
+                      <span>Failed / Pending Gateway Transactions</span>
+                      <span className="px-2 py-0.5 rounded-full bg-sky-400 text-slate-950 font-black text-[10px]">
+                        {transactions.filter(t => t.status !== 'Success').length} Items
+                      </span>
+                    </button>
                   </div>
                 </div>
 
@@ -877,13 +897,13 @@ export const AdminDashboardPage: React.FC = () => {
                 <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
                   <h3 className="text-sm font-bold text-slate-800 mb-4">Revenue by Module</h3>
                   <DonutChart
-                    centerTop="â‚¹ 20.48L"
+                    centerTop="₹ 20.48L"
                     centerBottom="Total"
                     slices={[
-                      { label: 'Subscriptions', value: 1248000, displayValue: 'â‚¹ 12,48,000', percent: '60.9%', color: '#2563EB' },
-                      { label: 'Calculator PDF', value: 276500, displayValue: 'â‚¹ 2,76,500', percent: '13.5%', color: '#65A30D' },
-                      { label: '3D Models', value: 492000, displayValue: 'â‚¹ 4,92,000', percent: '24.0%', color: '#F59E0B' },
-                      { label: 'Others', value: 32000, displayValue: 'â‚¹ 32,000', percent: '1.6%', color: '#7C3AED' }
+                      { label: 'Subscriptions', value: 1248000, displayValue: '₹ 12,48,000', percent: '60.9%', color: '#2563EB' },
+                      { label: 'Calculator PDF', value: 276500, displayValue: '₹ 2,76,500', percent: '13.5%', color: '#65A30D' },
+                      { label: '3D Models', value: 492000, displayValue: '₹ 4,92,000', percent: '24.0%', color: '#F59E0B' },
+                      { label: 'Others', value: 32000, displayValue: '₹ 32,000', percent: '1.6%', color: '#7C3AED' }
                     ]}
                   />
                 </div>
@@ -942,7 +962,7 @@ export const AdminDashboardPage: React.FC = () => {
                             <td className="py-2.5 pr-2">
                               <span className="px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 font-semibold text-[10px] whitespace-nowrap">{t.type}</span>
                             </td>
-                            <td className="py-2.5 pr-2 font-bold text-slate-900 whitespace-nowrap">â‚¹ {t.amount.toLocaleString('en-IN')}</td>
+                            <td className="py-2.5 pr-2 font-bold text-slate-900 whitespace-nowrap">₹ {t.amount.toLocaleString('en-IN')}</td>
                             <td className="py-2.5">
                               <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                                 t.status === 'Success' ? 'bg-emerald-100 text-emerald-700' : t.status === 'Failed' ? 'bg-rose-100 text-rose-700' : 'bg-sky-100 text-sky-700'
@@ -1014,7 +1034,25 @@ export const AdminDashboardPage: React.FC = () => {
                     <p className="text-xs text-slate-500">Manage users, subscriptions, payments, pricing settings and account activities.</p>
                   </div>
                 </div>
-                <DateFilterBar />
+                <div className="flex flex-wrap items-center gap-2">
+                  <DateFilterBar />
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    className="px-3 py-1.5 rounded-xl bg-[#093649] hover:bg-[#0B4358] text-white text-xs font-bold flex items-center gap-1.5 print:hidden"
+                  >
+                    <FileText className="w-3.5 h-3.5" />
+                    <span>Reports &amp; Print</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => exportCsv('buildmitra_gst_payments_report.csv', filteredPayments)}
+                    className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold flex items-center gap-1.5 print:hidden"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>GST / CSV</span>
+                  </button>
+                </div>
               </div>
 
               {/* 4 Summary Cards */}
@@ -1027,7 +1065,7 @@ export const AdminDashboardPage: React.FC = () => {
                       <div className="text-xl font-black text-slate-900">{fmtCount(12486)}</div>
                     </div>
                   </div>
-                  <div className="text-right text-[10px] font-bold text-emerald-600">â†‘ +8.2%<div className="text-slate-400 font-normal">vs prev</div></div>
+                  <div className="text-right text-[10px] font-bold text-emerald-600">↑ +8.2%<div className="text-slate-400 font-normal">vs prev</div></div>
                 </div>
 
                 <div className="bg-gradient-to-br from-emerald-50 to-white p-4 rounded-2xl border border-emerald-100 shadow-xs flex items-center justify-between">
@@ -1038,7 +1076,7 @@ export const AdminDashboardPage: React.FC = () => {
                       <div className="text-xl font-black text-slate-900">{fmtCount(10248)}</div>
                     </div>
                   </div>
-                  <div className="text-right text-[10px] font-bold text-emerald-600">â†‘ +9.4%<div className="text-slate-400 font-normal">vs prev</div></div>
+                  <div className="text-right text-[10px] font-bold text-emerald-600">↑ +9.4%<div className="text-slate-400 font-normal">vs prev</div></div>
                 </div>
 
                 <div className="bg-gradient-to-br from-rose-50 to-white p-4 rounded-2xl border border-rose-100 shadow-xs flex items-center justify-between">
@@ -1049,7 +1087,7 @@ export const AdminDashboardPage: React.FC = () => {
                       <div className="text-xl font-black text-slate-900">{fmtCount(6392)}</div>
                     </div>
                   </div>
-                  <div className="text-right text-[10px] font-bold text-emerald-600">â†‘ +12.7%<div className="text-slate-400 font-normal">vs prev</div></div>
+                  <div className="text-right text-[10px] font-bold text-emerald-600">↑ +12.7%<div className="text-slate-400 font-normal">vs prev</div></div>
                 </div>
 
                 <div className="bg-gradient-to-br from-amber-50 to-white p-4 rounded-2xl border border-amber-100 shadow-xs flex items-center justify-between">
@@ -1060,7 +1098,7 @@ export const AdminDashboardPage: React.FC = () => {
                       <div className="text-xl font-black text-slate-900">{fmtCount(6094)}</div>
                     </div>
                   </div>
-                  <div className="text-right text-[10px] font-bold text-emerald-600">â†‘ +3.1%<div className="text-slate-400 font-normal">vs prev</div></div>
+                  <div className="text-right text-[10px] font-bold text-emerald-600">↑ +3.1%<div className="text-slate-400 font-normal">vs prev</div></div>
                 </div>
               </div>
 
@@ -1169,7 +1207,7 @@ export const AdminDashboardPage: React.FC = () => {
                           <div className="font-bold text-slate-900 text-xs">{u.name}</div>
                           <div className="text-slate-600">{u.phone}</div>
                           <div className="text-slate-500 truncate">{u.email}</div>
-                          <div className="text-slate-500 pt-1">Plan: <span className="font-bold text-teal-700">{u.plan}</span> â€¢ Joined: {u.registeredAt}</div>
+                          <div className="text-slate-500 pt-1">Plan: <span className="font-bold text-teal-700">{u.plan}</span> • Joined: {u.registeredAt}</div>
                         </div>
                       </div>
                       <div className="flex flex-col items-end gap-1.5 shrink-0">
@@ -1190,7 +1228,7 @@ export const AdminDashboardPage: React.FC = () => {
                 <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-slate-600">Subscription Revenue</span>
-                    <span className="text-[11px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">â†‘ +18.6%</span>
+                    <span className="text-[11px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">↑ +18.6%</span>
                   </div>
                   <div className="text-xl font-black text-slate-900">{fmtRupee(2476800)}</div>
                   <MiniSparkline values={[12, 16, 15, 22, 26, 35]} color="#16A34A" width={200} height={42} />
@@ -1200,17 +1238,17 @@ export const AdminDashboardPage: React.FC = () => {
                   <div className="text-xs font-bold text-slate-600">Revenue by Plan</div>
                   <div className="grid grid-cols-3 gap-2 items-end h-20 pt-2 text-center">
                     <div>
-                      <div className="text-[10px] font-bold text-slate-700 mb-1">â‚¹14.7L</div>
+                      <div className="text-[10px] font-bold text-slate-700 mb-1">₹14.7L</div>
                       <div className="h-12 bg-sky-500 rounded-t-lg" />
                       <div className="text-[10px] text-slate-500 mt-1">Basic</div>
                     </div>
                     <div>
-                      <div className="text-[10px] font-bold text-slate-700 mb-1">â‚¹7.8L</div>
+                      <div className="text-[10px] font-bold text-slate-700 mb-1">₹7.8L</div>
                       <div className="h-8 bg-emerald-500 rounded-t-lg" />
                       <div className="text-[10px] text-slate-500 mt-1">Pro</div>
                     </div>
                     <div>
-                      <div className="text-[10px] font-bold text-slate-700 mb-1">â‚¹2.1L</div>
+                      <div className="text-[10px] font-bold text-slate-700 mb-1">₹2.1L</div>
                       <div className="h-4 bg-rose-500 rounded-t-lg" />
                       <div className="text-[10px] text-slate-500 mt-1">Ent.</div>
                     </div>
@@ -1220,7 +1258,7 @@ export const AdminDashboardPage: React.FC = () => {
                 <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-slate-600">Calculator PDF Revenue</span>
-                    <span className="text-[11px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">â†‘ +11.9%</span>
+                    <span className="text-[11px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">↑ +11.9%</span>
                   </div>
                   <div className="text-xl font-black text-slate-900">{fmtRupee(342500)}</div>
                   <MiniSparkline values={[10, 14, 18, 21, 24, 29]} color="#F59E0B" width={200} height={42} />
@@ -1229,7 +1267,7 @@ export const AdminDashboardPage: React.FC = () => {
                 <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-slate-600">3D Download Revenue</span>
-                    <span className="text-[11px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">â†‘ +14.2%</span>
+                    <span className="text-[11px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">↑ +14.2%</span>
                   </div>
                   <div className="text-xl font-black text-slate-900">{fmtRupee(518300)}</div>
                   <MiniSparkline values={[14, 19, 18, 25, 31, 39]} color="#EF4444" width={200} height={42} />
@@ -1241,7 +1279,7 @@ export const AdminDashboardPage: React.FC = () => {
                 <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
                   <div className="flex items-center justify-between mb-3">
                     <h3 className="text-sm font-bold text-slate-800">Recent Transactions (Payments)</h3>
-                    <button onClick={() => navigateTo('payments')} className="text-xs font-bold text-teal-700 hover:underline">View All â†’</button>
+                    <button onClick={() => navigateTo('payments')} className="text-xs font-bold text-teal-700 hover:underline">View All →</button>
                   </div>
                   <div className="space-y-2 text-xs">
                     {transactions.slice(0, 5).map(t => (
@@ -1250,11 +1288,11 @@ export const AdminDashboardPage: React.FC = () => {
                           <span className={`w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0 ${t.avatarBg}`}>{t.initials}</span>
                           <div className="min-w-0">
                             <div className="font-bold text-slate-800 truncate">{t.user}</div>
-                            <div className="text-[10px] text-slate-500">{t.planItem} â€¢ {t.id}</div>
+                            <div className="text-[10px] text-slate-500">{t.planItem} • {t.id}</div>
                           </div>
                         </div>
                         <div className="text-right shrink-0">
-                          <div className="font-bold text-slate-900">â‚¹ {t.amount.toLocaleString('en-IN')}</div>
+                          <div className="font-bold text-slate-900">₹ {t.amount.toLocaleString('en-IN')}</div>
                           <span className={`text-[10px] font-bold ${t.status === 'Success' ? 'text-emerald-600' : 'text-rose-600'}`}>{t.status}</span>
                         </div>
                       </div>
@@ -1270,26 +1308,26 @@ export const AdminDashboardPage: React.FC = () => {
                   </div>
                   <div className="grid grid-cols-2 gap-2.5 text-xs">
                     <button onClick={() => navigateTo('category_rate_management')} className="p-3 rounded-xl bg-sky-50 border border-sky-100 text-left hover:bg-sky-100 transition-colors">
-                      <div className="font-bold text-slate-800">Plan Management â†’</div>
+                      <div className="font-bold text-slate-800">Plan Management →</div>
                       <div className="text-[10px] text-slate-500 mt-0.5">Create & manage plans</div>
                     </button>
                     <button onClick={() => setPricingModalOpen(true)} className="p-3 rounded-xl bg-emerald-50 border border-emerald-100 text-left hover:bg-emerald-100 transition-colors">
-                      <div className="font-bold text-slate-800">Commission Setting â†’</div>
-                      <div className="text-[10px] text-slate-500 mt-0.5">{pricingConfig.commissionValue}{pricingConfig.commissionType === 'percentage' ? '%' : 'â‚¹'} active</div>
+                      <div className="font-bold text-slate-800">Commission Setting →</div>
+                      <div className="text-[10px] text-slate-500 mt-0.5">{pricingConfig.commissionValue}{pricingConfig.commissionType === 'percentage' ? '%' : '₹'} active</div>
                     </button>
                   </div>
                   <div className="grid grid-cols-3 gap-2 text-xs">
                     <button onClick={() => setPricingModalOpen(true)} className="p-2.5 rounded-xl bg-amber-50 border border-amber-100 text-center">
                       <div className="text-[10px] text-slate-500 font-semibold">Quotation PDF</div>
-                      <div className="font-black text-slate-900 mt-1">{pricingConfig.pdfFree ? 'FREE' : `â‚¹ ${pricingConfig.pdfPrice}`}</div>
+                      <div className="font-black text-slate-900 mt-1">{pricingConfig.pdfFree ? 'FREE' : `₹ ${pricingConfig.pdfPrice}`}</div>
                     </button>
                     <button onClick={() => setPricingModalOpen(true)} className="p-2.5 rounded-xl bg-rose-50 border border-rose-100 text-center">
                       <div className="text-[10px] text-slate-500 font-semibold">3D Generation</div>
-                      <div className="font-black text-slate-900 mt-1">{pricingConfig.modelGenFree ? 'FREE' : `â‚¹ ${pricingConfig.modelGenPrice}`}</div>
+                      <div className="font-black text-slate-900 mt-1">{pricingConfig.modelGenFree ? 'FREE' : `₹ ${pricingConfig.modelGenPrice}`}</div>
                     </button>
                     <button onClick={() => setPricingModalOpen(true)} className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-100 text-center">
                       <div className="text-[10px] text-slate-500 font-semibold">3D Download</div>
-                      <div className="font-black text-slate-900 mt-1">{pricingConfig.modelDownloadFree ? 'FREE' : `â‚¹ ${pricingConfig.modelDownloadPrice}`}</div>
+                      <div className="font-black text-slate-900 mt-1">{pricingConfig.modelDownloadFree ? 'FREE' : `₹ ${pricingConfig.modelDownloadPrice}`}</div>
                     </button>
                   </div>
                 </div>
@@ -1301,7 +1339,7 @@ export const AdminDashboardPage: React.FC = () => {
                     {auditLogs.slice(0, 4).map(a => (
                       <div key={a.id} className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
                         <div className="font-semibold text-slate-800">{a.text}</div>
-                        <div className="text-[10px] text-slate-400 mt-0.5">by {a.actor} â€¢ {a.time}</div>
+                        <div className="text-[10px] text-slate-400 mt-0.5">by {a.actor} • {a.time}</div>
                       </div>
                     ))}
                   </div>
@@ -1325,7 +1363,25 @@ export const AdminDashboardPage: React.FC = () => {
                     <p className="text-xs text-slate-500">Track all payment transactions, revenue, refunds and payment methods.</p>
                   </div>
                 </div>
-                <DateFilterBar />
+                <div className="flex flex-wrap items-center gap-2">
+                  <DateFilterBar />
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    className="px-3 py-1.5 rounded-xl bg-[#093649] hover:bg-[#0B4358] text-white text-xs font-bold flex items-center gap-1.5 print:hidden"
+                  >
+                    <FileText className="w-3.5 h-3.5" />
+                    <span>Reports &amp; Print</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => exportCsv('buildmitra_gst_payments_report.csv', filteredPayments)}
+                    className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold flex items-center gap-1.5 print:hidden"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>GST / CSV</span>
+                  </button>
+                </div>
               </div>
 
               {/* 4 KPI Cards */}
@@ -1333,22 +1389,22 @@ export const AdminDashboardPage: React.FC = () => {
                 <div className="bg-gradient-to-br from-sky-50 to-white p-4 rounded-2xl border border-sky-100 shadow-xs">
                   <div className="text-[11px] font-semibold text-slate-500">Total Revenue</div>
                   <div className="text-xl font-black text-slate-900 mt-1">{fmtRupee(2048500)}</div>
-                  <div className="text-[10px] font-bold text-emerald-600 mt-0.5">â†‘ +18.9% vs last month</div>
+                  <div className="text-[10px] font-bold text-emerald-600 mt-0.5">↑ +18.9% vs last month</div>
                 </div>
                 <div className="bg-gradient-to-br from-emerald-50 to-white p-4 rounded-2xl border border-emerald-100 shadow-xs">
                   <div className="text-[11px] font-semibold text-slate-500">Successful Payments</div>
                   <div className="text-xl font-black text-slate-900 mt-1">{fmtCount(4721)}</div>
-                  <div className="text-[10px] font-bold text-emerald-600 mt-0.5">â†‘ +16.8%</div>
+                  <div className="text-[10px] font-bold text-emerald-600 mt-0.5">↑ +16.8%</div>
                 </div>
                 <div className="bg-gradient-to-br from-rose-50 to-white p-4 rounded-2xl border border-rose-100 shadow-xs">
                   <div className="text-[11px] font-semibold text-slate-500">Failed Payments</div>
                   <div className="text-xl font-black text-slate-900 mt-1">{fmtCount(108)}</div>
-                  <div className="text-[10px] font-bold text-rose-600 mt-0.5">â†‘ +2.8%</div>
+                  <div className="text-[10px] font-bold text-rose-600 mt-0.5">↑ +2.8%</div>
                 </div>
                 <div className="bg-gradient-to-br from-purple-50 to-white p-4 rounded-2xl border border-purple-100 shadow-xs">
                   <div className="text-[11px] font-semibold text-slate-500">Refunds</div>
                   <div className="text-xl font-black text-slate-900 mt-1">{fmtCount(63)}</div>
-                  <div className="text-[10px] font-bold text-emerald-600 mt-0.5">â†“ -12.5%</div>
+                  <div className="text-[10px] font-bold text-emerald-600 mt-0.5">↓ -12.5%</div>
                 </div>
               </div>
 
@@ -1380,7 +1436,7 @@ export const AdminDashboardPage: React.FC = () => {
                 <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
                   <h3 className="text-sm font-bold text-slate-800 mb-3">Payment Methods</h3>
                   <DonutChart
-                    centerTop="â‚¹ 20.48L"
+                    centerTop="₹ 20.48L"
                     centerBottom="Total"
                     slices={[
                       { label: 'UPI', value: 56.8, displayValue: '', percent: '56.8%', color: '#2563EB' },
@@ -1396,15 +1452,15 @@ export const AdminDashboardPage: React.FC = () => {
                   <div className="space-y-2.5 text-xs">
                     <div className="flex items-center justify-between">
                       <span className="text-slate-600 font-semibold">Subscriptions</span>
-                      <span className="font-bold text-slate-900">â‚¹ 12,48,000 <span className="text-[10px] text-sky-600 bg-sky-50 px-1.5 py-0.5 rounded">60.9%</span></span>
+                      <span className="font-bold text-slate-900">₹ 12,48,000 <span className="text-[10px] text-sky-600 bg-sky-50 px-1.5 py-0.5 rounded">60.9%</span></span>
                     </div>
                     <div className="flex items-center justify-between">
                       <span className="text-slate-600 font-semibold">Calculator PDF</span>
-                      <span className="font-bold text-slate-900">â‚¹ 2,76,500 <span className="text-[10px] text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded">13.5%</span></span>
+                      <span className="font-bold text-slate-900">₹ 2,76,500 <span className="text-[10px] text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded">13.5%</span></span>
                     </div>
                     <div className="flex items-center justify-between">
                       <span className="text-slate-600 font-semibold">3D Model Downloads</span>
-                      <span className="font-bold text-slate-900">â‚¹ 4,92,000 <span className="text-[10px] text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded">24.0%</span></span>
+                      <span className="font-bold text-slate-900">₹ 4,92,000 <span className="text-[10px] text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded">24.0%</span></span>
                     </div>
                   </div>
                   <div className="mt-4 p-3 rounded-xl bg-[#0E7C86] text-white flex items-center justify-between">
@@ -1458,7 +1514,7 @@ export const AdminDashboardPage: React.FC = () => {
                           <td className="p-2.5 font-bold text-slate-800">{p.user}</td>
                           <td className="p-2.5"><span className="px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 font-bold text-[10px]">{p.type}</span></td>
                           <td className="p-2.5 text-slate-700">{p.planItem}</td>
-                          <td className="p-2.5 font-bold text-slate-900">â‚¹ {p.amount.toLocaleString('en-IN')}</td>
+                          <td className="p-2.5 font-bold text-slate-900">₹ {p.amount.toLocaleString('en-IN')}</td>
                           <td className="p-2.5 font-mono text-slate-600">{p.id}</td>
                           <td className="p-2.5 text-slate-700 font-semibold">{p.method}</td>
                           <td className="p-2.5 text-slate-500">{p.date}</td>
@@ -1479,11 +1535,11 @@ export const AdminDashboardPage: React.FC = () => {
                     <div key={p.id} className="p-3 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between text-xs">
                       <div>
                         <div className="font-bold text-slate-900">{p.user}</div>
-                        <div className="text-[11px] text-slate-500">{p.planItem} â€¢ {p.method} â€¢ {p.id}</div>
+                        <div className="text-[11px] text-slate-500">{p.planItem} • {p.method} • {p.id}</div>
                         <div className="text-[10px] text-slate-400">{p.date}</div>
                       </div>
                       <div className="text-right">
-                        <div className="font-bold text-slate-900">â‚¹ {p.amount.toLocaleString('en-IN')}</div>
+                        <div className="font-bold text-slate-900">₹ {p.amount.toLocaleString('en-IN')}</div>
                         <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${p.status === 'Success' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}`}>{p.status}</span>
                       </div>
                     </div>
@@ -1508,7 +1564,25 @@ export const AdminDashboardPage: React.FC = () => {
                     <p className="text-xs text-slate-500">Manage 3D model generations, downloads, payments and pricing.</p>
                   </div>
                 </div>
-                <DateFilterBar />
+                <div className="flex flex-wrap items-center gap-2">
+                  <DateFilterBar />
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    className="px-3 py-1.5 rounded-xl bg-[#093649] hover:bg-[#0B4358] text-white text-xs font-bold flex items-center gap-1.5 print:hidden"
+                  >
+                    <FileText className="w-3.5 h-3.5" />
+                    <span>Reports &amp; Print</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => exportCsv('buildmitra_gst_payments_report.csv', filteredPayments)}
+                    className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold flex items-center gap-1.5 print:hidden"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>GST / CSV</span>
+                  </button>
+                </div>
               </div>
 
               {/* 4 KPI Cards */}
@@ -1522,7 +1596,7 @@ export const AdminDashboardPage: React.FC = () => {
                   <div key={c.label} className={`bg-gradient-to-br ${c.cls} p-4 rounded-2xl border shadow-xs`}>
                     <div className="text-[11px] font-semibold text-slate-500">{c.label}</div>
                     <div className="text-xl font-black text-slate-900 mt-1">{c.val}</div>
-                    <div className="text-[10px] font-bold text-emerald-600 mt-0.5">â†‘ {c.pct}</div>
+                    <div className="text-[10px] font-bold text-emerald-600 mt-0.5">↑ {c.pct}</div>
                   </div>
                 ))}
               </div>
@@ -1561,9 +1635,9 @@ export const AdminDashboardPage: React.FC = () => {
                     <div>
                       <label className="block text-[11px] font-semibold text-slate-500 mb-1">Plot Size</label>
                       <select value={genForm.plotSize} onChange={e => setGenForm({ ...genForm, plotSize: e.target.value })} className="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-white font-semibold">
-                        <option>30 Ã— 40 ft</option>
-                        <option>40 Ã— 60 ft</option>
-                        <option>60 Ã— 80 ft</option>
+                        <option>30 × 40 ft</option>
+                        <option>40 × 60 ft</option>
+                        <option>60 × 80 ft</option>
                       </select>
                     </div>
                   </div>
@@ -1592,10 +1666,10 @@ export const AdminDashboardPage: React.FC = () => {
                   <div className="absolute top-3 left-3 flex items-center gap-1.5 bg-slate-900/75 backdrop-blur-md p-1 rounded-xl text-white text-[11px] font-bold">
                     <button onClick={() => setModelViewMode('3d')} className={`px-2.5 py-1 rounded-lg ${modelViewMode === '3d' ? 'bg-[#0E7C86]' : 'hover:bg-white/10'}`}>3D View</button>
                     <button onClick={() => setModelViewMode('walkthrough')} className={`px-2.5 py-1 rounded-lg ${modelViewMode === 'walkthrough' ? 'bg-[#0E7C86]' : 'hover:bg-white/10'}`}>Walkthrough</button>
-                    <button onClick={() => setModelViewMode('360')} className={`px-2.5 py-1 rounded-lg ${modelViewMode === '360' ? 'bg-[#0E7C86]' : 'hover:bg-white/10'}`}>360Â°</button>
+                    <button onClick={() => setModelViewMode('360')} className={`px-2.5 py-1 rounded-lg ${modelViewMode === '360' ? 'bg-[#0E7C86]' : 'hover:bg-white/10'}`}>360°</button>
                   </div>
                   <div className="absolute bottom-3 left-3 bg-slate-900/80 backdrop-blur-xs text-white px-3 py-1.5 rounded-xl text-xs font-bold">
-                    {selectedModel.name} â€¢ {modelViewMode.toUpperCase()}
+                    {selectedModel.name} • {modelViewMode.toUpperCase()}
                   </div>
                 </div>
 
@@ -1611,7 +1685,7 @@ export const AdminDashboardPage: React.FC = () => {
                       <div className="flex justify-between"><span className="text-slate-500">Created By</span><span className="font-bold text-slate-800">{selectedModel.user}</span></div>
                       <div className="flex justify-between"><span className="text-slate-500">Created On</span><span className="text-slate-700">{selectedModel.date}, {selectedModel.time}</span></div>
                       <div className="flex justify-between items-center"><span className="text-slate-500">Status</span><span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-bold text-[10px]">Completed</span></div>
-                      <div className="flex justify-between"><span className="text-slate-500">Price</span><span className="font-black text-slate-900">â‚¹ {selectedModel.amount.toLocaleString('en-IN')}</span></div>
+                      <div className="flex justify-between"><span className="text-slate-500">Price</span><span className="font-black text-slate-900">₹ {selectedModel.amount.toLocaleString('en-IN')}</span></div>
                     </div>
                   </div>
                   <div className="grid grid-cols-2 gap-2 pt-4">
@@ -1637,7 +1711,7 @@ export const AdminDashboardPage: React.FC = () => {
                     </div>
                   </div>
                   <AreaLineChart
-                    yPrefix={modelChartTab === 'Downloads' ? '' : 'â‚¹ '}
+                    yPrefix={modelChartTab === 'Downloads' ? '' : '₹ '}
                     points={[
                       { label: '1 Nov', value: modelChartTab === 'Downloads' ? 68 : 102000 },
                       { label: '5 Nov', value: modelChartTab === 'Downloads' ? 115 : 172000 },
@@ -1663,7 +1737,7 @@ export const AdminDashboardPage: React.FC = () => {
                       <label className="block font-semibold text-slate-600 mb-1">Price per 3D Generation</label>
                       <div className="flex items-center justify-between gap-3">
                         <div className="relative flex-1">
-                          <span className="absolute left-3 top-1/2 -translate-y-1/2 font-bold text-slate-500">â‚¹</span>
+                          <span className="absolute left-3 top-1/2 -translate-y-1/2 font-bold text-slate-500">₹</span>
                           <input
                             type="number"
                             disabled={modelGenFree}
@@ -1683,7 +1757,7 @@ export const AdminDashboardPage: React.FC = () => {
                       <label className="block font-semibold text-slate-600 mb-1">Price per 3D Download</label>
                       <div className="flex items-center justify-between gap-3">
                         <div className="relative flex-1">
-                          <span className="absolute left-3 top-1/2 -translate-y-1/2 font-bold text-slate-500">â‚¹</span>
+                          <span className="absolute left-3 top-1/2 -translate-y-1/2 font-bold text-slate-500">₹</span>
                           <input
                             type="number"
                             disabled={modelDownFree}
@@ -1715,8 +1789,8 @@ export const AdminDashboardPage: React.FC = () => {
                         modelDownloadPrice: downP,
                         modelDownloadFree: modelDownFree
                       }));
-                      addAudit('price', `Updated 3D pricing: Generation ${modelGenFree ? 'Free' : `â‚¹${genP}`}, Download ${modelDownFree ? 'Free' : `â‚¹${downP}`}`);
-                      showToast(`3D Model prices updated (Generation: ${modelGenFree ? 'Free' : `â‚¹${genP}`}, Download: ${modelDownFree ? 'Free' : `â‚¹${downP}`})`);
+                      addAudit('price', `Updated 3D pricing: Generation ${modelGenFree ? 'Free' : `₹${genP}`}, Download ${modelDownFree ? 'Free' : `₹${downP}`}`);
+                      showToast(`3D Model prices updated (Generation: ${modelGenFree ? 'Free' : `₹${genP}`}, Download: ${modelDownFree ? 'Free' : `₹${downP}`})`);
                       try {
                         await api.updatePricingSettings({
                           modelGenPrice: genP,
@@ -1738,15 +1812,15 @@ export const AdminDashboardPage: React.FC = () => {
                   <div className="space-y-2.5">
                     <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-100 flex justify-between">
                       <span className="text-slate-600 font-semibold">3D Revenue (This Month)</span>
-                      <span className="font-black text-slate-900">â‚¹ 4,92,000</span>
+                      <span className="font-black text-slate-900">₹ 4,92,000</span>
                     </div>
                     <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex justify-between">
                       <span className="text-slate-600 font-semibold">3D Revenue (This Week)</span>
-                      <span className="font-bold text-slate-900">â‚¹ 1,18,400</span>
+                      <span className="font-bold text-slate-900">₹ 1,18,400</span>
                     </div>
                     <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex justify-between">
                       <span className="text-slate-600 font-semibold">3D Revenue (Today)</span>
-                      <span className="font-bold text-slate-900">â‚¹ 16,490</span>
+                      <span className="font-bold text-slate-900">₹ 16,490</span>
                     </div>
                     <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex justify-between">
                       <span className="text-slate-600 font-semibold">Total 3D Downloads</span>
@@ -1837,7 +1911,7 @@ export const AdminDashboardPage: React.FC = () => {
                                 }`}
                               >
                                 <div className="font-bold">{g.k}</div>
-                                <div className="text-[10px] opacity-85">â‚¹{g.rate}/sq.ft</div>
+                                <div className="text-[10px] opacity-85">₹{g.rate}/sq.ft</div>
                               </button>
                             ))}
                           </div>
@@ -1850,11 +1924,11 @@ export const AdminDashboardPage: React.FC = () => {
                             <div className="p-3.5 rounded-xl bg-gradient-to-r from-[#093649] to-[#0E7C86] text-white flex items-center justify-between">
                               <div>
                                 <div className="text-[10px] text-teal-100 uppercase font-bold">Estimated Turnkey Cost</div>
-                                <div className="text-xl font-black mt-0.5">â‚¹ {total.toLocaleString('en-IN')}</div>
+                                <div className="text-xl font-black mt-0.5">₹ {total.toLocaleString('en-IN')}</div>
                               </div>
                               <div className="text-right text-[11px] text-teal-100">
                                 <div>{modelCalcGrade} Spec</div>
-                                <div className="font-bold text-white">â‚¹{rate} / sq.ft</div>
+                                <div className="font-bold text-white">₹{rate} / sq.ft</div>
                               </div>
                             </div>
                           );
@@ -1879,7 +1953,7 @@ export const AdminDashboardPage: React.FC = () => {
                               <div key={item.name} className="bg-white p-3 rounded-xl border border-slate-200 space-y-1.5">
                                 <div className="flex items-center justify-between">
                                   <span className="font-bold text-slate-800">{item.name}</span>
-                                  <span className="font-black text-slate-900">â‚¹ {Math.round((total * item.pct) / 100).toLocaleString('en-IN')}</span>
+                                  <span className="font-black text-slate-900">₹ {Math.round((total * item.pct) / 100).toLocaleString('en-IN')}</span>
                                 </div>
                                 <div className="flex items-center gap-2">
                                   <div className="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
@@ -1923,7 +1997,7 @@ export const AdminDashboardPage: React.FC = () => {
                     <div>
                       <div className="font-bold text-slate-800 text-sm">3D Model Generation & Download Pricing</div>
                       <p className="text-slate-500 mt-0.5">
-                        Generation Price: <strong>{pricingConfig.modelGenFree ? 'Free' : `â‚¹ ${pricingConfig.modelGenPrice}`}</strong> â€¢ Download Price: <strong>{pricingConfig.modelDownloadFree ? 'Free' : `â‚¹ ${pricingConfig.modelDownloadPrice}`}</strong>
+                        Generation Price: <strong>{pricingConfig.modelGenFree ? 'Free' : `₹ ${pricingConfig.modelGenPrice}`}</strong> • Download Price: <strong>{pricingConfig.modelDownloadFree ? 'Free' : `₹ ${pricingConfig.modelDownloadPrice}`}</strong>
                       </p>
                     </div>
                     <button onClick={() => setPricingModalOpen(true)} className="px-4 py-2 rounded-xl bg-[#0E7C86] text-white font-bold">
@@ -1956,7 +2030,7 @@ export const AdminDashboardPage: React.FC = () => {
                               <td className="p-2.5 text-slate-600">{m.projectType}</td>
                               <td className="p-2.5 font-semibold text-slate-700">{m.floors}</td>
                               <td className="p-2.5 text-slate-600">{m.area}</td>
-                              <td className="p-2.5 font-bold text-slate-900">â‚¹ {m.amount.toLocaleString('en-IN')}</td>
+                              <td className="p-2.5 font-bold text-slate-900">₹ {m.amount.toLocaleString('en-IN')}</td>
                               <td className="p-2.5 font-mono text-slate-500">{m.paymentId}</td>
                               <td className="p-2.5"><span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-bold text-[10px]">{m.status}</span></td>
                             </tr>
@@ -1972,10 +2046,10 @@ export const AdminDashboardPage: React.FC = () => {
                           <img src={m.previewImage} alt={m.name} className="w-16 h-12 rounded-lg object-cover shrink-0" />
                           <div className="flex-1 min-w-0 text-xs">
                             <div className="font-bold text-slate-900 truncate">{m.name}</div>
-                            <div className="text-[11px] text-slate-500">{m.user} â€¢ {m.floors} â€¢ {m.area}</div>
+                            <div className="text-[11px] text-slate-500">{m.user} • {m.floors} • {m.area}</div>
                           </div>
                           <div className="text-right text-xs">
-                            <div className="font-bold text-slate-900">â‚¹ {m.amount}</div>
+                            <div className="font-bold text-slate-900">₹ {m.amount}</div>
                             <span className="text-[10px] font-bold text-emerald-600">{m.status}</span>
                           </div>
                         </div>
@@ -1988,210 +2062,6 @@ export const AdminDashboardPage: React.FC = () => {
           )}
 
           {/* ================================================================= */}
-          {/* 6. CALCULATOR PDFs (image copy 34.png) */}
-          {/* ================================================================= */}
-          {activeSection === 'calculator_pdfs' && (
-            <div className="max-w-[1400px] mx-auto space-y-3">
-              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-teal-50 border border-teal-200 text-teal-700 flex items-center justify-center shrink-0">
-                    <FileText className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h1 className="text-lg sm:text-xl font-black text-slate-900">Calculator PDF Payments</h1>
-                    <p className="text-xs text-slate-500">Manage calculator quotation PDF downloads, payments and pricing.</p>
-                  </div>
-                </div>
-                <DateFilterBar />
-              </div>
-
-              {/* 4 KPI Cards */}
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                <div className="bg-gradient-to-br from-sky-50 to-white p-4 rounded-2xl border border-sky-100 shadow-xs">
-                  <div className="text-[11px] font-semibold text-slate-500">Total PDF Downloads</div>
-                  <div className="text-xl font-black text-slate-900 mt-1">{fmtCount(3721)}</div>
-                  <div className="text-[10px] font-bold text-emerald-600 mt-0.5">â†‘ +12.4%</div>
-                </div>
-                <div className="bg-gradient-to-br from-emerald-50 to-white p-4 rounded-2xl border border-emerald-100 shadow-xs">
-                  <div className="text-[11px] font-semibold text-slate-500">Unique Users</div>
-                  <div className="text-xl font-black text-slate-900 mt-1">{fmtCount(2146)}</div>
-                  <div className="text-[10px] font-bold text-emerald-600 mt-0.5">â†‘ +9.5%</div>
-                </div>
-                <div className="bg-gradient-to-br from-amber-50 to-white p-4 rounded-2xl border border-amber-100 shadow-xs">
-                  <div className="text-[11px] font-semibold text-slate-500">PDF Revenue</div>
-                  <div className="text-xl font-black text-slate-900 mt-1">{fmtRupee(276500)}</div>
-                  <div className="text-[10px] font-bold text-emerald-600 mt-0.5">â†‘ +9.6%</div>
-                </div>
-                <div className="bg-gradient-to-br from-purple-50 to-white p-4 rounded-2xl border border-purple-100 shadow-xs">
-                  <div className="text-[11px] font-semibold text-slate-500">Avg. Per Download</div>
-                  <div className="text-xl font-black text-slate-900 mt-1">{pricingConfig.pdfFree ? 'â‚¹ 0' : `â‚¹ ${pricingConfig.pdfPrice}`}</div>
-                </div>
-              </div>
-
-              {/* Middle Row: Trend + Pricing Editor + Revenue Summary */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-                <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
-                  <div className="flex items-center justify-between mb-3">
-                    <h3 className="text-sm font-bold text-slate-800">PDF Downloads Trend</h3>
-                    <div className="flex bg-slate-100 p-0.5 rounded-lg text-[10px] font-bold">
-                      {(['Downloads', 'Revenue'] as const).map(t => (
-                        <button key={t} onClick={() => setPdfChartTab(t)} className={`px-2.5 py-1 rounded-md ${pdfChartTab === t ? 'bg-[#0E7C86] text-white' : 'text-slate-600'}`}>{t}</button>
-                      ))}
-                    </div>
-                  </div>
-                  <AreaLineChart
-                    yPrefix={pdfChartTab === 'Downloads' ? '' : 'â‚¹ '}
-                    points={[
-                      { label: '1 Nov', value: pdfChartTab === 'Downloads' ? 60 : 18000 },
-                      { label: '5 Nov', value: pdfChartTab === 'Downloads' ? 120 : 36000 },
-                      { label: '10 Nov', value: pdfChartTab === 'Downloads' ? 190 : 57000 },
-                      { label: '15 Nov', value: pdfChartTab === 'Downloads' ? 210 : 63000 },
-                      { label: '20 Nov', value: pdfChartTab === 'Downloads' ? 310 : 93000 },
-                      { label: '25 Nov', value: pdfChartTab === 'Downloads' ? 345 : 103500 },
-                      { label: '30 Nov', value: pdfChartTab === 'Downloads' ? 430 : 129000 }
-                    ]}
-                    fillId="pdfTrendGrad"
-                  />
-                </div>
-
-                {/* Calculator PDF Pricing */}
-                <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex flex-col justify-between space-y-3 text-xs">
-                  <div>
-                    <h3 className="text-sm font-bold text-slate-800">Calculator PDF Pricing</h3>
-                    <p className="text-[11px] text-slate-500">Set the price for quotation PDF downloads.</p>
-                  </div>
-                  <div className="space-y-2">
-                    <label className="block font-semibold text-slate-600">Price per PDF Download</label>
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="relative flex-1">
-                        <span className="absolute left-3 top-1/2 -translate-y-1/2 font-bold text-slate-500">â‚¹</span>
-                        <input
-                          type="number"
-                          disabled={pdfMakeFree}
-                          value={pdfMakeFree ? 0 : pdfPriceInput}
-                          onChange={e => setPdfPriceInput(e.target.value)}
-                          className="w-full pl-7 pr-3 py-2 rounded-xl border border-slate-200 font-bold text-slate-900 disabled:bg-slate-100"
-                        />
-                      </div>
-                      <label className="inline-flex items-center gap-2 font-semibold text-slate-700 cursor-pointer shrink-0">
-                        <span>Make it Free</span>
-                        <input type="checkbox" checked={pdfMakeFree} onChange={e => setPdfMakeFree(e.target.checked)} className="w-4 h-4 accent-[#0E7C86]" />
-                      </label>
-                    </div>
-                  </div>
-                  <div className="p-2.5 rounded-xl bg-sky-50 border border-sky-100 text-[11px] text-sky-800">
-                    Changes will apply to new downloads only.
-                  </div>
-                  <button onClick={handleUpdatePdfPricing} className="w-full py-2.5 rounded-xl bg-[#0E7C86] hover:bg-[#0b636b] text-white font-bold">
-                    Update Price
-                  </button>
-                </div>
-
-                {/* Revenue Summary */}
-                <div className="lg:col-span-3 bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3 text-xs">
-                  <h3 className="text-sm font-bold text-slate-800">Revenue Summary</h3>
-                  <div className="space-y-2.5">
-                    <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-100 flex justify-between">
-                      <span className="text-slate-600 font-semibold">PDF Revenue (This Month)</span>
-                      <span className="font-black text-slate-900">â‚¹ 2,76,500</span>
-                    </div>
-                    <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex justify-between">
-                      <span className="text-slate-600 font-semibold">PDF Revenue (This Week)</span>
-                      <span className="font-bold text-slate-900">â‚¹ 68,700</span>
-                    </div>
-                    <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex justify-between">
-                      <span className="text-slate-600 font-semibold">PDF Revenue (Today)</span>
-                      <span className="font-bold text-slate-900">â‚¹ 9,570</span>
-                    </div>
-                    <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex justify-between">
-                      <span className="text-slate-600 font-semibold">Total Downloads</span>
-                      <span className="font-bold text-slate-900">3,721</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* PDF Downloads Table */}
-              <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    {([
-                      { k: 'all', label: 'All Downloads (3,721)' },
-                      { k: 'paid', label: 'Paid Downloads (3,509)' },
-                      { k: 'free', label: 'Free Downloads (212)' }
-                    ] as const).map(t => (
-                      <button key={t.k} onClick={() => setPdfTab(t.k)} className={`px-3 py-1.5 rounded-xl text-xs font-bold ${pdfTab === t.k ? 'bg-[#0E7C86] text-white' : 'bg-slate-100 text-slate-600'}`}>
-                        {t.label}
-                      </button>
-                    ))}
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <input value={pdfSearch} onChange={e => setPdfSearch(e.target.value)} placeholder="Search user, calculator, ID..." className="px-3 py-1.5 rounded-xl border border-slate-200 text-xs" />
-                    <button onClick={() => exportCsv('calculator_pdfs.csv', filteredPdfs)} className="px-3 py-1.5 rounded-xl bg-[#0E7C86] text-white text-xs font-bold flex items-center gap-1">
-                      <Download className="w-3.5 h-3.5" /> Download Report
-                    </button>
-                  </div>
-                </div>
-
-                <div className="hidden md:block overflow-x-auto">
-                  <table className="w-full text-left text-xs">
-                    <thead className="bg-slate-50 text-slate-500 border-y border-slate-200">
-                      <tr>
-                        <th className="p-2.5">User</th>
-                        <th className="p-2.5">Calculator Type</th>
-                        <th className="p-2.5">Amount</th>
-                        <th className="p-2.5">Payment ID</th>
-                        <th className="p-2.5">Download Date & Time</th>
-                        <th className="p-2.5">Status</th>
-                        <th className="p-2.5 text-right">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100">
-                      {filteredPdfs.map(p => (
-                        <tr key={p.id}>
-                          <td className="p-2.5">
-                            <div className="font-bold text-slate-800">{p.user}</div>
-                            <div className="text-[10px] text-slate-500">{p.phone}</div>
-                          </td>
-                          <td className="p-2.5 font-semibold text-slate-700">{p.calcType}</td>
-                          <td className="p-2.5 font-bold text-slate-900">â‚¹ {p.amount}</td>
-                          <td className="p-2.5 font-mono text-slate-500">{p.id}</td>
-                          <td className="p-2.5 text-slate-500">{p.date}</td>
-                          <td className="p-2.5">
-                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${p.status === 'Success' ? 'bg-emerald-100 text-emerald-700' : 'bg-sky-100 text-sky-700'}`}>
-                              {p.status}
-                            </span>
-                          </td>
-                          <td className="p-2.5 text-right">
-                            <button onClick={() => showToast(`Opening PDF ${p.id}...`)} className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200"><Download className="w-3.5 h-3.5" /></button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-
-                {/* Mobile Cards */}
-                <div className="md:hidden space-y-2">
-                  {filteredPdfs.map(p => (
-                    <div key={p.id} className="p-3 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between text-xs">
-                      <div>
-                        <div className="font-bold text-slate-900">{p.user}</div>
-                        <div className="text-[11px] text-slate-600">{p.calcType}</div>
-                        <div className="text-[10px] text-slate-400">{p.id} â€¢ {p.date}</div>
-                      </div>
-                      <div className="text-right">
-                        <div className="font-bold text-slate-900">â‚¹ {p.amount}</div>
-                        <span className="text-[10px] font-bold text-emerald-600">{p.status}</span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* ================================================================= */}
           {/* 7. PARTNERS (image copy 40.png) */}
           {/* ================================================================= */}
           {activeSection === 'partners' && (
@@ -2199,10 +2069,17 @@ export const AdminDashboardPage: React.FC = () => {
           )}
 
           {/* ================================================================= */}
-          {/* 8. CATEGORY & RATE MANAGEMENT (image copy 59-72.png) */}
+          {/* 8. CATEGORY & RATE MANAGEMENT (Procurement Master) */}
           {/* ================================================================= */}
           {activeSection === 'category_rate_management' && (
             <AdminCategoryRateSection onShowToast={showToast} onExportCsv={exportCsv} />
+          )}
+
+          {/* ================================================================= */}
+          {/* 9. SUBSCRIPTION PLANS (Dedicated Billing Menu) */}
+          {/* ================================================================= */}
+          {activeSection === 'subscription_plans' && (
+            <AdminSubscriptionPlansSection onShowToast={showToast} />
           )}
         </main>
       </div>
@@ -2233,7 +2110,7 @@ export const AdminDashboardPage: React.FC = () => {
         <button
           onClick={() => setMobileDrawerOpen(true)}
           className={`flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl text-[10px] font-bold ${
-            ['calculator_pdfs', 'partners', 'category_rate_management'].includes(activeSection) ? 'bg-[#0E7C86] text-white' : 'text-slate-500'
+            ['partners', 'category_rate_management', 'subscription_plans'].includes(activeSection) ? 'bg-[#0E7C86] text-white' : 'text-slate-500'
           }`}
         >
           <SlidersHorizontal className="w-4 h-4" />

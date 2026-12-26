@@ -16,6 +16,8 @@ export interface UniversalRateItem {
   id: string;
   categoryId: string;
   code: string;
+  hsnSac: string;
+  gstPct: number;
   name: string;
   itemType: 'Core' | 'Turnkey' | 'Bulk';
   unit: string;
@@ -24,8 +26,12 @@ export interface UniversalRateItem {
   maxMarkupPct: number;
   maxRate: number;
   effectiveFrom: string;
+  visibleInMarketplace: boolean;
   active: boolean;
 }
+
+export const formatINR2 = (val: number) =>
+  `₹${Number(val || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 export interface MeasurementUnit {
   id: string;
@@ -201,24 +207,40 @@ const EXACT_EXCEL_ITEMS: Record<string, { name: string; unit: string; scope: str
   ],
 };
 
-export function generateAll240RateItems(): UniversalRateItem[] {
+const CATEGORY_PREFIX_MAP: Record<string, { prefix: string; hsn: string; gst: number }> = {
+  'CAT-01': { prefix: 'PNT', hsn: '995473', gst: 18 },
+  'CAT-02': { prefix: 'CIV', hsn: '995411', gst: 18 },
+  'CAT-03': { prefix: 'BLK', hsn: '251710', gst: 5 },
+  'CAT-04': { prefix: 'CEM', hsn: '252329', gst: 28 },
+  'CAT-05': { prefix: 'HRD', hsn: '731815', gst: 18 },
+};
+
+export function generateAll240RateItems(defaultCapPct = 0): UniversalRateItem[] {
   const list: UniversalRateItem[] = [];
   INITIAL_UNIVERSAL_CATEGORIES.forEach((cat) => {
+    const meta = CATEGORY_PREFIX_MAP[cat.id] || {
+      prefix: cat.name.replace(/[^A-Za-z]/g, '').slice(0, 3).toUpperCase().padEnd(3, 'X'),
+      hsn: cat.type === 'Supplier' ? '681099' : '995479',
+      gst: 18,
+    };
     const preset = EXACT_EXCEL_ITEMS[cat.id];
     if (preset) {
       preset.forEach((item, idx) => {
         list.push({
           id: `${cat.id}-ITEM-${idx + 1}`,
           categoryId: cat.id,
-          code: `${cat.id}-${idx + 1}`,
+          code: `${meta.prefix}${String(idx + 1).padStart(4, '0')}`,
+          hsnSac: meta.hsn,
+          gstPct: meta.gst,
           name: item.name,
           itemType: item.type,
           unit: item.unit,
           scope: item.scope,
           l1Rate: item.l1,
-          maxMarkupPct: 10,
-          maxRate: Number((item.l1 * 1.1).toFixed(2)),
+          maxMarkupPct: defaultCapPct,
+          maxRate: Number((item.l1 * (1 + defaultCapPct / 100)).toFixed(2)),
           effectiveFrom: '23 Dec 2026',
+          visibleInMarketplace: true,
           active: true,
         });
       });
@@ -239,15 +261,18 @@ export function generateAll240RateItems(): UniversalRateItem[] {
         list.push({
           id: `${cat.id}-ITEM-${idx + 1}`,
           categoryId: cat.id,
-          code: `${cat.id}-${idx + 1}`,
+          code: `${meta.prefix}${String(idx + 1).padStart(4, '0')}`,
+          hsnSac: meta.hsn,
+          gstPct: meta.gst,
           name: lbl,
           itemType: 'Core',
           unit: idx === 0 ? 'Visit' : defaultUnit,
           scope: idx === 0 ? 'Labour Only' : defaultScope,
           l1Rate: l1,
-          maxMarkupPct: 10,
-          maxRate: Number((l1 * 1.1).toFixed(2)),
+          maxMarkupPct: defaultCapPct,
+          maxRate: Number((l1 * (1 + defaultCapPct / 100)).toFixed(2)),
           effectiveFrom: '23 Dec 2026',
+          visibleInMarketplace: true,
           active: true,
         });
       });
@@ -260,15 +285,18 @@ export function generateAll240RateItems(): UniversalRateItem[] {
         list.push({
           id: `${cat.id}-ITEM-${num}`,
           categoryId: cat.id,
-          code: `${cat.id}-${num}`,
+          code: `${meta.prefix}${String(num).padStart(4, '0')}`,
+          hsnSac: meta.hsn,
+          gstPct: meta.gst,
           name: t.name,
           itemType: t.type,
           unit: isSup ? 'Lot' : 'Sq. ft.',
           scope: isSup ? 'Material Supply' : 'Turnkey (With Material)',
           l1Rate: t.l1,
-          maxMarkupPct: 10,
-          maxRate: Number((t.l1 * 1.1).toFixed(2)),
+          maxMarkupPct: defaultCapPct,
+          maxRate: Number((t.l1 * (1 + defaultCapPct / 100)).toFixed(2)),
           effectiveFrom: '23 Dec 2026',
+          visibleInMarketplace: true,
           active: true,
         });
       });
